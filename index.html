@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#D0654F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Nectar">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -56,8 +56,15 @@ main>.view>.note,#repeatBox .note,.mt,.mt small{color:#fff}
 @keyframes grow{from{transform:scaleX(0)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>
+/* installed app: the sky runs to the very top, content starts below the clock, and a soft frosted cap keeps the clock readable while scrolling */
+body{padding-top:env(safe-area-inset-top)}
+#sbar{position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 10px);z-index:8;pointer-events:none;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);-webkit-mask-image:linear-gradient(#000 65%,transparent);mask-image:linear-gradient(#000 65%,transparent)}
+@supports not (height:env(safe-area-inset-top)){#sbar{display:none}}
+</style>
 </head>
 <body>
+<div id="sbar" aria-hidden="true"></div>
 
 <style>
 /* the sky: one living background for the whole app. Colors follow cycle phase or time of day, blobs drift, shift with scroll and follow touch */
@@ -947,7 +954,7 @@ nav.tabbar #fab:disabled{opacity:.5;animation:none}
 </style>
 <div id="mealPg" role="dialog" aria-modal="true" aria-label="Meal"></div>
 <style>
-#auth{position:fixed;inset:0;z-index:60;overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom));color:#fff;background:#D0654F;isolation:isolate}
+#auth{position:fixed;inset:0;z-index:60;overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));color:#fff;background:#D0654F;isolation:isolate}
 #auth[hidden]{display:none}
 #auth .ab{position:absolute;inset:-20%;z-index:-1;filter:blur(60px)}
 #auth .ab i{position:absolute;border-radius:50%}

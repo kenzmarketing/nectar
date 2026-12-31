@@ -18,10 +18,19 @@ h = h.replace(m.group(0), '<meta name="viewport" content="' + vp + '">\n'
     '<meta name="theme-color" content="#D0654F">\n'
     '<meta name="apple-mobile-web-app-capable" content="yes">\n'
     '<meta name="mobile-web-app-capable" content="yes">\n'
-    '<meta name="apple-mobile-web-app-status-bar-style" content="default">\n'
+    '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n'
     '<meta name="apple-mobile-web-app-title" content="Nectar">\n'
     '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">\n'
     '<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">', 1)
+
+# ---- draw under the phone's status bar so the top is the app's own color, not a white strip ----
+sub('</head>', '<style>\n/* installed app: the sky runs to the very top, content starts below the clock, and a soft frosted cap keeps the clock readable while scrolling */\n'
+    'body{padding-top:env(safe-area-inset-top)}\n'
+    '#sbar{position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 10px);z-index:8;pointer-events:none;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);-webkit-mask-image:linear-gradient(#000 65%,transparent);mask-image:linear-gradient(#000 65%,transparent)}\n'
+    '@supports not (height:env(safe-area-inset-top)){#sbar{display:none}}\n'
+    '</style>\n</head>')
+m = re.search(r'<body[^>]*>', h); assert m, 'missing body tag'
+h = h.replace(m.group(0), m.group(0) + '\n<div id="sbar" aria-hidden="true"></div>', 1)
 
 # ---- safe area for the floating nav and toast ----
 sub('nav.tabbar{position:fixed;left:0;right:0;bottom:14px;', 'nav.tabbar{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));')
@@ -47,7 +56,7 @@ else:
 
 # ---- sign-in screen ----
 auth = '''<style>
-#auth{position:fixed;inset:0;z-index:60;overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom));color:#fff;background:#D0654F;isolation:isolate}
+#auth{position:fixed;inset:0;z-index:60;overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));color:#fff;background:#D0654F;isolation:isolate}
 #auth[hidden]{display:none}
 #auth .ab{position:absolute;inset:-20%;z-index:-1;filter:blur(60px)}
 #auth .ab i{position:absolute;border-radius:50%}
