@@ -57,14 +57,10 @@ main>.view>.note,#repeatBox .note,.mt,.mt small{color:#fff}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <style>
-/* installed app: the sky runs to the very top, content starts below the clock, and a soft frosted cap keeps the clock readable while scrolling */
 body{padding-top:env(safe-area-inset-top)}
-#sbar{position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 10px);z-index:8;pointer-events:none;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);-webkit-mask-image:linear-gradient(#000 65%,transparent);mask-image:linear-gradient(#000 65%,transparent)}
-@supports not (height:env(safe-area-inset-top)){#sbar{display:none}}
 </style>
 </head>
 <body>
-<div id="sbar" aria-hidden="true"></div>
 
 <style>
 /* the sky: one living background for the whole app. Colors follow cycle phase or time of day, blobs drift, shift with scroll and follow touch */
@@ -2487,6 +2483,12 @@ $('acctFile').addEventListener('change', async e => {
   } catch (err) { toast('That file could not be restored.', true); }
 });
 async function connectSample() { sample = null; }
+/* keep the strip behind the phone's clock the same color as the top of the sky, whatever the phase, palette or brightness */
+function tintTop() { const sky = document.querySelector('.sky'); if (!sky) return; const c = getComputedStyle(sky).backgroundColor; if (!c || c === 'rgba(0, 0, 0, 0)') return;
+  document.documentElement.style.backgroundColor = c; document.body.style.backgroundColor = c; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c); }
+(() => { const sky = document.querySelector('.sky'), again = () => { tintTop(); setTimeout(tintTop, 900); setTimeout(tintTop, 1900); };
+  again(); if (sky && window.MutationObserver) { const mo = new MutationObserver(again); mo.observe(sky, { attributes: true }); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-pal', 'class', 'style'] }); }
+  try { matchMedia('(prefers-color-scheme:dark)').addEventListener('change', again); } catch (e) {} })();
 if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 /* ---------- boot, and keep in-progress input across page updates ---------- */

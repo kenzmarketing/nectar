@@ -23,14 +23,9 @@ h = h.replace(m.group(0), '<meta name="viewport" content="' + vp + '">\n'
     '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">\n'
     '<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">', 1)
 
-# ---- draw under the phone's status bar so the top is the app's own color, not a white strip ----
-sub('</head>', '<style>\n/* installed app: the sky runs to the very top, content starts below the clock, and a soft frosted cap keeps the clock readable while scrolling */\n'
-    'body{padding-top:env(safe-area-inset-top)}\n'
-    '#sbar{position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 10px);z-index:8;pointer-events:none;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);-webkit-mask-image:linear-gradient(#000 65%,transparent);mask-image:linear-gradient(#000 65%,transparent)}\n'
-    '@supports not (height:env(safe-area-inset-top)){#sbar{display:none}}\n'
-    '</style>\n</head>')
-m = re.search(r'<body[^>]*>', h); assert m, 'missing body tag'
-h = h.replace(m.group(0), m.group(0) + '\n<div id="sbar" aria-hidden="true"></div>', 1)
+# ---- the top of the screen is an extension of the app's background ----
+# The phone tints the strip behind the clock from the page's own background color, so that color follows the sky (see tintTop in the storage block).
+sub('</head>', '<style>\nbody{padding-top:env(safe-area-inset-top)}\n</style>\n</head>')
 
 # ---- safe area for the floating nav and toast ----
 sub('nav.tabbar{position:fixed;left:0;right:0;bottom:14px;', 'nav.tabbar{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));')
@@ -179,6 +174,12 @@ $('acctFile').addEventListener('change', async e => {
   } catch (err) { toast('That file could not be restored.', true); }
 });
 async function connectSample() { sample = null; }
+/* keep the strip behind the phone's clock the same color as the top of the sky, whatever the phase, palette or brightness */
+function tintTop() { const sky = document.querySelector('.sky'); if (!sky) return; const c = getComputedStyle(sky).backgroundColor; if (!c || c === 'rgba(0, 0, 0, 0)') return;
+  document.documentElement.style.backgroundColor = c; document.body.style.backgroundColor = c; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c); }
+(() => { const sky = document.querySelector('.sky'), again = () => { tintTop(); setTimeout(tintTop, 900); setTimeout(tintTop, 1900); };
+  again(); if (sky && window.MutationObserver) { const mo = new MutationObserver(again); mo.observe(sky, { attributes: true }); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-pal', 'class', 'style'] }); }
+  try { matchMedia('(prefers-color-scheme:dark)').addEventListener('change', again); } catch (e) {} })();
 if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 '''
