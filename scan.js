@@ -21,6 +21,7 @@
     if (known(o)) { o.n += ' (scanned)'; o.l = o.n.toLowerCase(); }
     COMMON.push(o);
   }
+  function store() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} }
 
   /* ---------- label data to the app's food shape (values per 100 g, plus the label's serving) ---------- */
   function toFood(code, p) {
@@ -45,7 +46,7 @@
     return { kind: 'food', o };
   }
   async function find(code) {
-    const hit = saved.find(x => x.code === code); if (hit) return { kind: 'food', o: COMMON.find(x => x.code === code) || hit };
+    const hit = saved.find(x => x.code === code); if (hit) { saved = [hit, ...saved.filter(x => x !== hit)]; store(); return { kind: 'food', o: hit }; }
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), 12000);
     try {
       const res = await fetch(OFF + encodeURIComponent(code) + '.json?fields=' + FIELDS, { signal: ac.signal, headers: { Accept: 'application/json' } });
@@ -70,13 +71,31 @@
     + '#scan .sr{display:flex;gap:8px}#scan .sr input{flex:1;min-width:0;border:0;border-radius:999px;padding:12px 16px;font-size:16px;background:rgba(255,255,255,.96);color:#1b1114;font-family:inherit}'
     + '#scan .sbtn{font:inherit;font-weight:500;font-size:15px;color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.38);border-radius:999px;padding:12px 16px;min-height:46px}'
     + '#scan .sbtn:active{transform:scale(.97)}#scan .sbtn:disabled{opacity:.5}'
-    + '#scan .sn{margin:0;font-size:11px;opacity:.7;text-align:center}';
+    + '#scan .sn{margin:0;font-size:11px;opacity:.7;text-align:center}#scanList{display:flex;flex-direction:column;gap:6px}#scanList[hidden]{display:none}';
   document.head.appendChild(css);
 
   const btn = document.createElement('button');
   btn.type = 'button'; btn.id = 'scanBtn'; btn.className = 'ghost scanb';
   btn.innerHTML = '<svg width="22" height="18" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M2 2v14M5.5 2v14" stroke-width="2"/><path d="M9 2v14" stroke-width="1.2"/><path d="M12.5 2v14" stroke-width="2.4"/><path d="M16 2v14" stroke-width="1.2"/><path d="M19.5 2v14" stroke-width="2"/></svg>Scan a barcode';
   $('q').insertAdjacentElement('afterend', btn);
+
+  /* ---------- Scanned: the products scanned on this phone, newest first, one tap to use again ---------- */
+  const list = document.createElement('div'); list.id = 'scanList'; list.hidden = true; btn.insertAdjacentElement('afterend', list);
+  function paint() {
+    const show = !!S.sheet && S.sheet.pane === 'search' && !$('q').value.trim() && saved.length > 0; list.hidden = !show; if (!show) { list.innerHTML = ''; return; }
+    const B = S.sheet.build ? S.sheet.basket : [];
+    list.innerHTML = '<p class="rhead">Scanned</p><ul class="flist">' + saved.slice(0, 15).map((o, i) => { const k = o.sg ? o.sg / 100 : 1;
+      return '<li><button class="pick" type="button" data-sc="' + i + '"><span class="t">' + esc(o.n) + (B.some(b => b.o.n === o.n) ? '<span class="tag">added</span>' : '') + '</span><span class="m num">' + esc((o.sg ? o.sl + ', ' : 'per 100 g, ') + macroLine({ cal: o.cal * k, p: o.p * k, c: o.c * k, f: o.f * k })) + '</span></button><button class="rm" type="button" data-scrm="' + i + '" aria-label="Remove ' + esc(o.n) + ' from scanned">&#10005;</button></li>'; }).join('') + '</ul>';
+  }
+  list.addEventListener('click', e => {
+    if (!S.sheet) return; const rm = e.target.closest('[data-scrm]'), pk = e.target.closest('[data-sc]');
+    if (rm) { const o = saved[+rm.dataset.scrm]; if (!o) return; saved = saved.filter(x => x !== o); store(); const i = COMMON.indexOf(o); if (i >= 0) COMMON.splice(i, 1); paint(); return; }
+    const o = pk && saved[+pk.dataset.sc]; if (!o) return;
+    if (S.sheet.build) { toggleBasket(o); return; } /* rows stay put while several are being tapped */
+    saved = [o, ...saved.filter(x => x !== o)]; store(); pickFood(o);
+  });
+  /* the app redraws its results on every change to the search, so the Scanned list follows the same moments */
+  if (typeof renderResults === 'function') { const draw = renderResults; renderResults = function () { draw.apply(this, arguments); paint(); }; }
 
   const box = document.createElement('div');
   box.id = 'scan'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Scan a barcode');
