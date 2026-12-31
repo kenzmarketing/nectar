@@ -15,6 +15,7 @@
 <title>Nectar</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem('nectar.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <style>
 /* Layout idea: a full-width glowing aura header carries the day's numbers in white type. Frosted glass cards sit below on a pale blush ground. Floating glass nav. */
 :root{--bg:#F4EFEB;--surface:rgba(255,255,255,.66);--solid:#FFFFFF;--ink:#2A1720;--muted:#7D6670;--line:rgba(42,23,32,.11);--accent:#C8654E;--on-accent:#FFFFFF;--protein:#D98A9E;--carbs:#E0A66E;--fat:#A48FCB;--gold:#6FB0A0;--over:#B8404B;--sage:#F3E0D6;--edge:rgba(255,255,255,.85);
@@ -71,6 +72,11 @@ body[data-mood="luteal"] .sky{--a1:#9A7FB4;--a2:#C293B4;--a3:#D7A397;--a4:#7C84B
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .top h1{font-size:24px;display:flex;align-items:center;gap:9px}
 .top h1 em{font-size:1.3em;line-height:1}
+.top h1{margin-right:auto;min-width:0}
+.top{gap:8px}
+@media (max-width:370px){.top h1 svg{display:none}}
+.themeb{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.2);color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.themeb svg{width:19px;height:19px}
 .top h1 svg{width:24px;height:24px;flex:none}
 .datenav{display:flex;align-items:center;gap:6px}
 .datenav button{width:38px;height:38px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.18);font-size:18px;line-height:1;color:#fff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -124,6 +130,7 @@ body[data-mood="luteal"] .sky{--a1:#9A7FB4;--a2:#C293B4;--a3:#D7A397;--a4:#7C84B
         <button id="dateLabel" class="num" type="button" aria-label="Go to today"></button>
         <button id="nextDay" type="button" aria-label="Next week">&#8250;</button>
       </div>
+      <button id="themeBtn" class="themeb" type="button" aria-label="Switch to dark mode"></button>
     </header>
     <p id="status">Loading your log</p>
     <div id="heroToday">
@@ -151,7 +158,7 @@ body[data-mood="luteal"] .sky{--a1:#9A7FB4;--a2:#C293B4;--a3:#D7A397;--a4:#7C84B
 
 <style>
 .row2{display:flex;gap:14px;align-items:flex-end}
-label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--muted)}
+label.f{min-width:0;display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--muted)}
 label.f input,label.f select{border:1px solid var(--line);background:var(--solid);border-radius:14px;padding:11px 13px;font-size:16px;color:var(--ink);width:100%;min-width:0;font-family:inherit}
 .check{display:flex;align-items:center;gap:10px;font-size:15px}
 .check input{width:20px;height:20px;accent-color:var(--accent)}
@@ -331,17 +338,22 @@ label.f input,label.f select{border:1px solid var(--line);background:var(--solid
 </div>
 
 <style>
-.grid4{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+.grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
 .coach .ic{font-size:15px;font-weight:700}
 .cpane[hidden]{display:none}
 .cit{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .cit>div{background:var(--sage);border-radius:16px;padding:12px 8px;text-align:center}
 .cit b{display:block;font:400 26px/1 var(--display)}
 .cit span{display:block;font-size:11.5px;color:var(--muted);font-weight:600;margin-top:4px}
-.cseg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:5px;border-radius:999px;background:var(--glass,rgba(255,255,255,.45));border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);margin:0 0 14px}
+.cseg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:5px;border-radius:999px;background:var(--glass,rgba(255,255,255,.45));border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);margin:0 0 14px}
 .cseg button{border:0;background:transparent;color:var(--ink);font:600 15px/1 var(--body);padding:12px 0;border-radius:999px;cursor:pointer;transition:background .25s,color .25s}
-.cseg button[aria-selected="true"]{background:#241a1f;color:#fff}
-#skyMean .ci:first-of-type{border-top:1px solid var(--line);padding-top:14px}
+.cseg button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.cyb{position:relative;display:flex;gap:3px;height:14px;margin-top:16px}
+.cyb i{border-radius:999px;opacity:.38}.cyb i.on{opacity:1}
+.cy-menstrual{background:#C8654E}.cy-follicular{background:#E0A66E}.cy-ovulatory{background:#D98A9E}.cy-luteal{background:#A894C8}
+.cyb u{position:absolute;top:-5px;width:4px;height:24px;margin-left:-2px;border-radius:4px;background:var(--ink);box-shadow:0 0 0 2px var(--solid)}
+.cyl{display:flex;gap:3px;margin-top:7px}.cyl span{font-size:10.5px;font-weight:600;color:var(--muted);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.cyl span.on{color:var(--ink)}
+#coachBody .deep:first-of-type{margin-top:14px}
 .whyd{margin-top:6px;font-size:13px;color:var(--muted)}
 .whyd summary{cursor:pointer;font-weight:600;color:var(--ink);list-style:none;display:inline-block}
 .whyd summary::-webkit-details-marker{display:none}
@@ -366,6 +378,7 @@ label.f input,label.f select{border:1px solid var(--line);background:var(--solid
   <section class="card coach daily" aria-label="Your daily read"><div id="brief"></div></section>
   <div class="cseg" id="coachSeg" role="tablist" aria-label="Coach sections">
     <button type="button" role="tab" data-cs="eat" aria-selected="true">Eat</button>
+    <button type="button" role="tab" data-cs="cycle" aria-selected="false">Cycle</button>
     <button type="button" role="tab" data-cs="feel" aria-selected="false">Feel</button>
     <button type="button" role="tab" data-cs="sky" aria-selected="false">Sky</button>
   </div>
@@ -373,9 +386,9 @@ label.f input,label.f select{border:1px solid var(--line);background:var(--solid
     <h2>On your <em>plate</em></h2>
     <div id="coach"></div>
   </section>
+  <section class="card cpane" data-cp="cycle" aria-label="Cycle" id="coachBody" hidden></section>
   <section class="card coach cpane" data-cp="feel" aria-label="Feel" hidden>
-    <h2>Body and <em>mood</em></h2>
-    <div id="coachBody"></div>
+    <h2>Mood and <em>energy</em></h2>
     <div id="skyMean"></div>
   </section>
   <section class="card coach cpane" data-cp="sky" id="skyYouCard" aria-label="Your sky" hidden>
@@ -558,6 +571,11 @@ body.bron nav.tabbar{opacity:.25;transition:opacity .6s}
       <dt>Goal pace</dt><dd>Pace compares the weekly change you need with the trend in your recent weigh-ins. Weight moves day to day, so weekly trends matter more than single readings.</dd>
     </dl>
   </section>
+  <section class="card" aria-label="Appearance">
+    <h2>Light or <em>dark</em></h2>
+    <p class="note muted" style="margin-top:6px">Auto follows your phone. You can also tap the sun or moon at the top of any screen.</p>
+    <div class="cta" id="themePick" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="chipb" type="button" data-theme-set="auto">Auto</button><button class="chipb" type="button" data-theme-set="light">Light</button><button class="chipb" type="button" data-theme-set="dark">Dark</button></div>
+  </section>
   <button class="ghost" id="redoIntro" type="button">Run the intro questions again</button>
 </div>
 
@@ -609,7 +627,7 @@ body.inopen{overflow:hidden}
       <p class="inp">Goal weight is optional for recomp and maintain.</p></section>
     <section class="instep" hidden><h2>How does your week <em>move?</em></h2>
       <div class="inchips" data-pick="act"><button class="inchip wide" type="button" data-v="1.2"><b>Mostly sitting</b><span>Little planned exercise</span></button><button class="inchip wide" type="button" data-v="1.375"><b>Light</b><span>Desk job with regular workouts</span></button><button class="inchip wide" type="button" data-v="1.55"><b>Moderate</b><span>On your feet most of the day, plus workouts</span></button><button class="inchip wide" type="button" data-v="1.725"><b>Very active</b><span>Physical job or training twice a day</span></button></div>
-      <p class="inp" style="font-size:14px">Count your whole day, not only your workouts. A desk job with four to six workouts a week is usually Light. Picking too high is the most common reason calorie estimates come out too generous.</p>
+      <p class="inp" style="font-size:14px">Count your whole day, not only your workouts. A desk job with four to six workouts a week is usually Light.</p>
       <label class="inf">Usual workout time<input id="i-wo" type="time"></label></section>
     <section class="instep" hidden><h2 id="i-pacet">Pick your <em>pace</em></h2><p class="inp" id="i-pacep">Slower keeps more muscle and energy. Faster gets there sooner.</p><div class="inchips" data-pick="pace" id="i-pace"></div></section>
     <section class="instep" hidden><h2>Sync with your <em>cycle?</em></h2><p class="inp">Optional. Enter the first day of your last period, or tap the phase your tracker shows today. Leave both empty to skip.</p>
@@ -1057,6 +1075,18 @@ function insightText(T, s) {
 }
 const ICON = { meal: '<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10"/>', gap: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', cycle: '<path d="M20 12a8 8 0 1 1-3-6.2M20 4v4h-4"/>', spark: '<path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6z"/>' };
 const ic = n => '<span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[n] + '</svg></span>';
+/* ---------- light and dark ---------- */
+const THEME = { get() { try { const t = localStorage.getItem('nectar.theme'); return t === 'light' || t === 'dark' ? t : 'auto'; } catch (e) { return THEME.mem || 'auto'; } },
+  dark() { const t = THEME.get(); return t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme:dark)').matches); },
+  set(t) { THEME.mem = t; try { if (t === 'auto') localStorage.removeItem('nectar.theme'); else localStorage.setItem('nectar.theme', t); } catch (e) {} THEME.paint(); },
+  paint() { const t = THEME.mem && THEME.get() === 'auto' ? THEME.mem : THEME.get(), d = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme:dark)').matches); if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
+    const b = $('themeBtn'); b.setAttribute('aria-label', d ? 'Switch to light mode' : 'Switch to dark mode');
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (d ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>' : '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.500 10.5z"/>') + '</svg>';
+    document.querySelectorAll('#themePick [data-theme-set]').forEach(x => x.classList.toggle('hot', x.dataset.themeSet === t)); } };
+$('themeBtn').addEventListener('click', () => { const d = document.documentElement.getAttribute('data-theme') === 'dark' || (!document.documentElement.getAttribute('data-theme') && matchMedia('(prefers-color-scheme:dark)').matches); THEME.set(d ? 'light' : 'dark'); });
+$('themePick').addEventListener('click', e => { const b = e.target.closest('[data-theme-set]'); if (b) THEME.set(b.dataset.themeSet); });
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => THEME.paint());
+THEME.paint();
 let briefFood = '';
 function coachTab(t) { document.querySelectorAll('#coachSeg [data-cs]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.cs === t))); document.querySelectorAll('.cpane').forEach(el => { el.hidden = el.dataset.cp !== t; }); }
 const PHFEEL = { menstrual: 'energy tends to run lower, so go easy on yourself', follicular: 'energy and strength are climbing', ovulatory: 'energy is often at its peak', luteal: 'energy is steadier and appetite runs higher' };
@@ -1069,9 +1099,7 @@ function renderCoach(T, s, P, ok) {
       (idea && ok ? '<button class="chipb hot" type="button" data-idea="' + nm + '">Build this meal</button>' : '') + (sample && ok ? '<button class="chipb" type="button" data-ai="' + nm + '"' + (S.aiBusy ? ' disabled' : '') + '>' + (S.aiBusy ? 'Thinking' : 'More ideas from Claude') + '</button>' : ''));
     if (S.ai && S.ai.k === k && S.ai.meal === nm) h += '<div class="ci">' + ic('spark') + '<div><div class="ct">Ideas from Claude</div><div class="cb" style="white-space:pre-line">' + esc(S.ai.text) + '</div><div class="why">Estimates. Check the numbers when you log.</div></div></div>'; }
   const g = gapTip(T, s, P, k); if (k <= TODAY) h += row('gap', g[0], g[1], g[2]);
-  let hb = '';
-  if (ph) hb += row('cycle', PHASE[ph.name][0] + ' phase, day ' + ph.day, PHASE[ph.name][1] + (ph.name === 'luteal' && ph.toNext <= 5 ? ' Your period is due in about ' + ph.toNext + ' day' + (ph.toNext === 1 ? '' : 's') + '.' : '') + (S.plan.bump && ph.name === 'luteal' ? ' Your target includes 100 extra calories of carbs today.' : ''), PHASE[ph.name][2]);
-  else hb += row('cycle', 'Cycle syncing is off', 'Add the first day of your last period and the tips here will follow your phase.', '', '<button class="chipb" type="button" data-go="plan">Set it up</button>');
+  const hb = cycleHTML(k);
   $('coach').innerHTML = h || '<p class="note muted" style="margin-top:8px">Nothing left to plan for this day.</p>'; $('coachBody').innerHTML = hb;
   const pc = $('phaseChip'); pc.hidden = !ph; if (ph) pc.textContent = PHASE[ph.name][0] + ', day ' + ph.day;
   /* same as yesterday */
@@ -1109,6 +1137,52 @@ function goalHTML() {
 }
 function renderGoal() { const h = goalHTML(); $('goalMini').innerHTML = h; $('goalCard').innerHTML = h; renderCheck(); }
 /* ---------- weekly check-in: compare real progress to the goal and re-aim calories ---------- */
+/* ---------- cycle syncing, in depth ---------- */
+const CYC = {
+  menstrual: { lead: 'Hormones are at their lowest. This is a reset, so ease in and rebuild.', what: 'Estrogen and progesterone have both dropped, which triggers your period. Energy and motivation are often lower for the first couple of days, then lift as estrogen starts to climb again.',
+    eat: ['Iron and comfort', 'Eat iron-rich foods like red meat, lentils, spinach and eggs, and pair them with vitamin C from citrus, berries or peppers so you absorb more. Omega-3s from salmon or chia and warm, cooked meals can ease cramps and bloating. Keep protein on target even if your appetite dips.', ['Beef', 'Lentils', 'Spinach', 'Salmon', 'Oranges', 'Ginger tea']],
+    train: ['Go by feel', 'Days 1 and 2 are a fine time for walking, mobility or lighter lifting if you feel flat. Many people feel strong again by day 3. You do not need to skip training, and movement often helps cramps.'],
+    mood: ['Turn inward', 'Lower hormones can mean lower energy and a quieter mood. Protect your sleep and keep plans light for the first days.'],
+    scale: ['Water is leaving', 'The water you held before your period usually drops off over these days, so the scale often dips. Do not read it as fat loss or change your plan from it.'],
+    sleep: ['Rest more', 'Cramps can break up sleep. Heat, magnesium-rich foods and an earlier night all help.'], breath: 'belly' },
+  follicular: { lead: 'Estrogen is rising. This is your strongest window to push.', what: 'Estrogen climbs steadily toward ovulation while progesterone stays low. Most people feel their energy, mood and recovery improve, and the body handles carbs well.',
+    eat: ['Fuel the work', 'Appetite is usually at its lowest here, which makes sticking to your calories easier. Put your carbs around training, keep protein high and load up on fresh vegetables and fiber.', ['Chicken', 'Oats', 'Berries', 'Greek yogurt', 'Leafy greens', 'Rice']],
+    train: ['Push for progress', 'A good time for heavy lifts, intervals and trying for personal bests. Recovery tends to be quicker, so this is where harder weeks fit best.'],
+    mood: ['Rising and social', 'Motivation and focus tend to climb. Use it for the things you have been putting off.'],
+    scale: ['Your truest reading', 'Water retention is lowest in this phase, so weigh-ins here are the most honest. Compare one follicular week to the last one to judge real progress.'],
+    sleep: ['Usually easy', 'Body temperature is lower and sleep tends to be at its best.'], breath: 'rise' },
+  ovulatory: { lead: 'Estrogen peaks. Energy and confidence are often at their highest.', what: 'Estrogen peaks and a surge of luteinizing hormone releases an egg. Energy, strength and mood are often at their best for these few days. Some people notice a little bloating or a twinge on one side.',
+    eat: ['Light and fibrous', 'Keep fiber and fluids up to help your body clear the estrogen peak. Cruciferous vegetables, fruit and lean protein work well. Appetite is often still low, so do not undereat on hard training days.', ['Broccoli', 'Eggs', 'Quinoa', 'Berries', 'Salmon', 'Avocado']],
+    train: ['Peak output', 'Go for your hardest sessions and top-end efforts. Warm up well and keep your form sharp when you are moving fast or heavy.'],
+    mood: ['Outgoing', 'Many people feel their most confident and social here. A good window for big conversations.'],
+    scale: ['A small blip', 'A short bump of water weight around ovulation is common and passes in a day or two.'],
+    sleep: ['Warming up', 'Body temperature starts to rise after ovulation. If you run warm at night, cool the room.'], breath: 'box' },
+  luteal: { lead: 'Progesterone takes over. Steady effort, more hunger, more water.', what: 'Progesterone rises and estrogen has a second, smaller peak, then both fall in the last few days before your period. Body temperature runs a little higher, you burn slightly more at rest, and hunger and cravings usually go up. The final days are when PMS symptoms show up.',
+    eat: ['Stay ahead of cravings', 'Plan for the hunger so it does not catch you off guard. Build meals around protein and fiber, keep complex carbs like oats, potatoes and rice in, and add magnesium-rich foods such as dark chocolate, pumpkin seeds and leafy greens. Go easier on salt and alcohol if you bloat.', ['Sweet potato', 'Oats', 'Dark chocolate', 'Pumpkin seeds', 'Turkey', 'Bananas']],
+    train: ['Steady and strong', 'Strength work and moderate cardio still go well in the first half. In the last few days, effort can feel harder at the same pace and you may run hotter, so hold your weights, shorten intervals and hydrate more.'],
+    mood: ['Slower and more sensitive', 'Energy tapers as hormones fall. Irritability or low mood in the last days is common and passes when your period starts.'],
+    scale: ['Expect it to go up', 'Holding 1 to 4 lb of water before your period is normal. It is not fat. Judge your progress against the same phase last month, not against last week.'],
+    sleep: ['Protect it', 'A higher body temperature can make sleep lighter. A cool room, a consistent bedtime and less caffeine after noon help most.'], breath: 'exhale' }
+};
+function cycleMap() { const c = S.plan.cycle, ov = c.len - 14; return [['menstrual', 1, c.per], ['follicular', c.per + 1, Math.max(c.per + 1, ov - 2)], ['ovulatory', ov - 1, ov + 1], ['luteal', ov + 2, c.len]].filter(x => x[2] >= x[1]); }
+function cycleHTML(k) {
+  const ph = phaseOf(k), c = S.plan.cycle;
+  if (!ph) return '<h2>Your <em>cycle</em></h2><p class="note muted" style="margin-top:8px">Cycle syncing is off. Add the first day of your last period and this tab will follow your phase with what to eat, how to train and what the scale is doing.</p><div class="cta" style="margin-top:12px"><button class="chipb hot" type="button" data-go="plan">Set it up</button></div>';
+  const x = CYC[ph.name], map = cycleMap(), i = map.findIndex(m => m[0] === ph.name), cur = map[i], nxt = map[(i + 1) % map.length], toPhase = cur[2] - ph.day + 1, into = ph.day - cur[1] + 1, lenP = cur[2] - cur[1] + 1;
+  const dstr = n => fromKey(shift(k, n)).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }), ov = c.len - 14, toOv = ov - ph.day, late = ph.name === 'luteal' && ph.toNext <= 5;
+  const sec = (t, a, open) => '<details class="deep"' + (open ? ' open' : '') + '><summary><b>' + t + '</b><span>' + a[0] + '</span></summary><div><p class="note" style="margin:0">' + a[1] + '</p>' + (a[2] ? '<div class="tags" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">' + a[2].map(f => '<span class="pill sage">' + f + '</span>').join('') + '</div>' : '') + '</div></details>';
+  let h = '<h2>' + PHASE[ph.name][0] + ' phase, <em>day ' + ph.day + '</em></h2><p class="lead" style="font:400 19px/1.45 var(--display);margin:10px 0 0">' + x.lead + '</p>';
+  h += '<div class="cyb" role="img" aria-label="Cycle day ' + ph.day + ' of ' + c.len + '">' + map.map(m => '<i class="cy-' + m[0] + (m[0] === ph.name ? ' on' : '') + '" style="flex:' + (m[2] - m[1] + 1) + '"></i>').join('') + '<u style="left:' + ((ph.day - 0.5) / c.len * 100).toFixed(1) + '%"></u></div><div class="cyl">' + map.map(m => '<span style="flex:' + (m[2] - m[1] + 1) + '"' + (m[0] === ph.name ? ' class="on"' : '') + '>' + PHASE[m[0]][0] + '</span>').join('') + '</div>';
+  h += '<p class="note muted num" style="margin-top:10px">Day ' + into + ' of about ' + lenP + ' in this phase. ' + PHASE[nxt[0]][0] + ' starts in about ' + toPhase + ' day' + (toPhase === 1 ? '' : 's') + ', around ' + dstr(toPhase) + '.</p>';
+  if (late) h += '<p class="rxnote" style="margin-top:10px">Your period is due in about ' + ph.toNext + ' day' + (ph.toNext === 1 ? '' : 's') + '. Cravings, bloating and a heavier scale are expected now. Hold your plan and judge the week after.</p>';
+  h += '<p class="note" style="margin-top:12px">' + x.what + '</p>';
+  h += sec('Eat', [x.eat[0], x.eat[1] + (S.plan.bump && ph.name === 'luteal' ? ' Your target already includes 100 extra calories of carbs today.' : ph.name === 'luteal' ? ' You can turn on 100 extra calories of carbs for this phase on the Plan tab.' : ''), x.eat[2]], true) + sec('Train', x.train) + sec('Energy and mood', x.mood) + sec('The scale', x.scale) + sec('Sleep', x.sleep);
+  const bt = brTech(x.breath);
+  h += '<details class="deep"><summary><b>Coming up</b><span>Your next dates</span></summary><div><p class="note num" style="margin:0">' + (toOv > 1 ? 'Ovulation around ' + dstr(toOv) + '. ' : '') + 'Next period around ' + dstr(ph.toNext) + '. ' + map.filter(m => m[0] !== ph.name && m[0] !== 'menstrual').map(m => { const off = ((m[1] - ph.day) % c.len + c.len) % c.len; return PHASE[m[0]][0] + ' from ' + dstr(off); }).join(', ') + '.</p></div></details>';
+  h += '<div class="cta" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="chipb hot" type="button" data-breath="' + x.breath + '">Breath for this phase, ' + bt.name.toLowerCase() + '</button><button class="chipb" type="button" data-go="plan">Update my phase</button></div>';
+  h += '<p class="note muted" style="margin-top:14px">Dates are estimates from your cycle length, so match them to what your Oura ring shows and correct the phase on the Plan tab when they differ. Everyone responds differently and the research on timing training to the cycle is mixed, so let how you feel overrule this. On hormonal birth control these phases do not apply in the same way.</p>';
+  return h;
+}
 function checkIn() {
   const T = S.targets, me = S.plan.me, g = S.plan.goal, aim = S.plan.aim || 'lose', sexFloor = me && me.sex === 'm' ? 1500 : 1200, o = { due: !S.plan.ci || dayDiff(TODAY, S.plan.ci) >= 7, last: S.plan.ci || '' };
   const avgW = (from, to) => { const v = []; for (let j = from; j <= to; j++) { const w = S.weights[shift(TODAY, -j)]; if (w != null) v.push(w); } return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
@@ -1356,7 +1430,7 @@ function renderCosmic() {
   $('transCard').innerHTML = h;
   { const easy = hits.find(x => x.an === 'trine' || x.an === 'sextile'), hard = hits.find(x => x.an === 'square' || x.an === 'opposite'), big = hits[0], mh = house(mo.sign);
     const mrow = (g, t, b, cta) => '<div class="ci"><span class="ic" aria-hidden="true">' + g + '</span><div><div class="ct">' + t + '</div><div class="cb">' + b + '</div>' + (cta ? '<div class="cta">' + cta + '</div>' : '') + '</div></div>';
-    let m2 = mrow('\u263D', 'Mood and appetite', 'The moon sets the emotional weather. In ' + ZOD[mo.sign] + ' it is ' + SSTYLE[mo.sign] + (mh ? ', and for you it lands in ' + HOUSE[mh - 1] : '') + '. ' + MOONFEEL[mEl]);
+    let m2 = (phaseOf(k) ? mrow('\u25D0', PHASE[phaseOf(k).name][0] + ' phase, day ' + phaseOf(k).day, CYC[phaseOf(k).name].mood[1], '<button class="chipb" type="button" data-cs="cycle">Open my cycle guide</button>') : '') + mrow('\u263D', 'Mood and appetite', 'The moon sets the emotional weather. In ' + ZOD[mo.sign] + ' it is ' + SSTYLE[mo.sign] + (mh ? ', and for you it lands in ' + HOUSE[mh - 1] : '') + '. ' + MOONFEEL[mEl]);
     let m3 = '';
     if (big) m3 += mrow('\u2726', 'The strongest pull, ' + big.t + ' on your ' + big.np.name, big.t + ' (' + PMEAN[big.id] + ') ' + ASPMEAN[big.an] + ' It touches ' + big.np.kw + '.');
     if (easy && easy !== big) m3 += mrow('+', 'Lean into ' + easy.t + ' and your ' + easy.np.name, 'This one is on your side. Put ' + PMEAN[easy.id] + ' to work for ' + easy.np.kw + '.');
@@ -1616,7 +1690,7 @@ const VIEWS = { today: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12
 function setView(v) {
   S.view = VIEWS[v] ? v : 'today';
   ['today', 'progress', 'coach', 'breathe', 'plan'].forEach(x => { $('view' + x[0].toUpperCase() + x.slice(1)).hidden = S.view !== x; });
-  $('heroToday').hidden = S.view !== 'today'; $('dnav').style.visibility = S.view === 'today' ? 'visible' : 'hidden';
+  $('heroToday').hidden = S.view !== 'today'; $('dnav').style.display = S.view === 'today' ? '' : 'none';
   $('pageTitle').innerHTML = VIEWS[S.view];
   document.querySelectorAll('nav.tabbar [data-view]').forEach(b => { if (b.dataset.view === S.view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (S.view === 'progress') renderProgress(); if (S.view === 'breathe') renderBreathe(); else if (typeof BR !== 'undefined' && BR.on) brStop(false);

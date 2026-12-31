@@ -1,0 +1,174 @@
+import sys, re
+src, out = sys.argv[1], sys.argv[2]
+h = open(src, encoding='utf-8').read()
+def sub(old, new, count=1):
+    global h
+    assert h.count(old) >= 1, 'missing: ' + old[:70]
+    if count == 1: assert h.count(old) == 1, 'not unique: ' + old[:70]
+    h = h.replace(old, new)
+
+# ---- head: installable app tags ----
+h = re.sub(r'<meta name="claude:search"[^>]*>\n', '', h)
+sub('<meta name="viewport" content="width=device-width, initial-scale=1">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+    '<meta name="description" content="Nectar, a food diary with meal plans timed around your day.">\n'
+    '<link rel="manifest" href="manifest.webmanifest">\n'
+    '<meta name="theme-color" content="#D0654F">\n'
+    '<meta name="apple-mobile-web-app-capable" content="yes">\n'
+    '<meta name="mobile-web-app-capable" content="yes">\n'
+    '<meta name="apple-mobile-web-app-status-bar-style" content="default">\n'
+    '<meta name="apple-mobile-web-app-title" content="Nectar">\n'
+    '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">\n'
+    '<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">')
+
+# ---- safe area for the floating nav and toast ----
+sub('nav.tabbar{position:fixed;left:0;right:0;bottom:14px;', 'nav.tabbar{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));')
+sub('#toast{position:fixed;left:16px;right:16px;bottom:104px;', '#toast{position:fixed;left:16px;right:16px;bottom:calc(104px + env(safe-area-inset-bottom));')
+
+# ---- account card on the Plan tab ----
+account = '''<section class="card" id="acctCard">
+    <h2>Your account</h2>
+    <p class="note muted" id="acctLine" style="margin-top:6px"></p>
+    <div class="row2" style="gap:10px;margin-top:14px;flex-wrap:wrap">
+      <button class="ghost" id="acctExport" type="button">Save a backup</button>
+      <button class="ghost" id="acctImport" type="button">Restore a backup</button>
+      <button class="ghost danger" id="acctOut" type="button">Sign out</button>
+    </div>
+    <input id="acctFile" type="file" accept="application/json,.json" hidden>
+    <p class="note muted">A backup is a file with your whole log, foods and plan. Restoring one adds it to this account.</p>
+  </section>
+  '''
+sub('<section class="card explain">', account + '<section class="card explain">')
+
+# ---- sign-in screen ----
+auth = '''<style>
+#auth{position:fixed;inset:0;z-index:60;overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom));color:#fff;background:#D0654F;isolation:isolate}
+#auth[hidden]{display:none}
+#auth .ab{position:absolute;inset:-20%;z-index:-1;filter:blur(60px)}
+#auth .ab i{position:absolute;border-radius:50%}
+#auth .ab i:nth-child(1){width:70%;height:55%;left:-10%;top:-6%;background:#D0654F}
+#auth .ab i:nth-child(2){width:65%;height:50%;right:-12%;top:14%;background:#D98A9E}
+#auth .ab i:nth-child(3){width:70%;height:50%;left:4%;bottom:-4%;background:#E8B48C}
+#auth .ab i:nth-child(4){width:52%;height:44%;right:-6%;bottom:4%;background:#B9A0CF}
+#auth form{width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px}
+#auth h1{font:italic 400 64px/1 var(--display);text-align:center;margin:0}
+#auth .tag{border:0;color:#fff;text-align:center;font-size:16px;font-weight:500;margin:0 0 14px;padding:0;white-space:normal}
+#auth label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600}
+#auth input{border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.92);color:#2A1720;border-radius:14px;padding:13px 14px;font-size:16px;width:100%}
+#auth .go{border:0;border-radius:999px;background:#2A1720;color:#fff;font-weight:700;min-height:50px;margin-top:6px}
+#auth .go:disabled{opacity:.6}
+#auth .alt{border:0;background:none;color:#fff;font-weight:600;text-decoration:underline;padding:10px;font-size:15px}
+#auth .msg{min-height:20px;font-size:14px;font-weight:600;text-align:center;margin:0}
+</style>
+<div id="auth" role="dialog" aria-modal="true" aria-label="Sign in" hidden>
+  <div class="ab" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <form id="authForm" autocomplete="on">
+    <h1>Nectar</h1>
+    <p class="tag" id="authTag">Sign in to open your log.</p>
+    <label>Email<input id="au-email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" required></label>
+    <label>Password<input id="au-pass" type="password" autocomplete="current-password" minlength="6" required></label>
+    <p class="msg" id="authMsg" role="status"></p>
+    <button class="go" id="authGo" type="submit">Sign in</button>
+    <button class="alt" id="authAlt" type="button">New here? Create an account</button>
+  </form>
+</div>
+'''
+sub('<div id="veil"></div>', auth + '<div id="veil"></div>')
+
+# ---- status line wording for the standalone app ----
+sub("st.textContent = 'This view cannot save. Entries here last until you close the page.';",
+    "st.textContent = 'You are offline, so changes will not be saved. They will load again when you reconnect.';")
+
+# ---- the setup intro waits for a real load ----
+sub("if (S.introChecked || !S.loaded || (S.mode === 'cloud' && !S.setLoaded)) return;", "if (S.introChecked || !S.loaded || !S.setLoaded) return;")
+
+# ---- supabase client before the app script ----
+sub('<script>\nconst $ = id =>', '<script src="vendor/supabase.js"></script>\n<script>\nconst $ = id =>')
+
+# ---- storage layer ----
+a = h.index('/* ---------- storage ---------- */')
+b = h.index('/* ---------- boot, and keep in-progress input across page updates ---------- */')
+storage = r'''/* ---------- storage: each person's log lives in their own rows of one Supabase table ---------- */
+const SB_URL = 'https://hyrpocdltzvartzlvudd.supabase.co';
+const SB_KEY = 'sb_publishable_M87ZQltYV-XaT6AEuvAcDw_bs-NVr_h';
+const sb = window.supabase && window.supabase.createClient ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+let uidNow = null, userEmail = '', pendingWrites = 0, writeSeq = 0, pulling = false, authNew = false;
+async function sbWrite(fn) { pendingWrites++; writeSeq++; try { const { error } = await fn(); if (error) throw error; } finally { pendingWrites--; } }
+const putDoc = (col, id, data) => sbWrite(() => sb.from('docs').upsert({ user_id: uidNow, col, id, data, updated_at: new Date().toISOString() }));
+const dropDoc = (col, id) => sbWrite(() => sb.from('docs').delete().eq('col', col).eq('id', id));
+const sortFoods = () => { S.foods.sort((x, y) => String(x.name).localeCompare(String(y.name))); if (S.sheet && S.sheet.pane === 'search') renderResults(); };
+function applyDocs(rows) {
+  const days = {}, weights = {}, wo = {}, locks = {}, breath = {}, foods = []; let set = null;
+  rows.forEach(row => { const x = row.data || {};
+    if (row.col === 'settings') set = x;
+    else if (row.col === 'foods') { if (x.name) foods.push({ ...x, _id: row.id }); }
+    else if (row.col === 'days') { days[row.id] = Array.isArray(x.items) ? x.items.map(i => ({ ...i })) : []; if (typeof x.weight === 'number') weights[row.id] = x.weight; if (typeof x.wo === 'string') wo[row.id] = x.wo; if (typeof x.br === 'number') breath[row.id] = x.br; if (x.locks && typeof x.locks === 'object') locks[row.id] = JSON.parse(JSON.stringify(x.locks)); } });
+  if (set) { S.targets = { cal: num(set.cal) || DEF.cal, p: num(set.p), c: num(set.c), f: num(set.f), fi: num(set.fi) || DEF.fi }; S.plan = planFrom(set.plan || {}); }
+  S.days = days; S.weights = weights; S.wo = wo; S.locks = locks; S.breath = breath; S.foods = foods; sortFoods();
+}
+async function pull() {
+  if (pulling || !uidNow) return false; pulling = true; const seq = writeSeq;
+  try {
+    const [d, o] = await Promise.all([sb.from('docs').select('col,id,data').eq('col', 'days').gte('id', CUTOFF).limit(1000), sb.from('docs').select('col,id,data').neq('col', 'days').limit(1000)]);
+    if (d.error || o.error) throw (d.error || o.error);
+    if (pendingWrites || seq !== writeSeq) return true;
+    applyDocs([...d.data, ...o.data]); return true;
+  } catch (e) { return false; } finally { pulling = false; }
+}
+function showAuth(on) { $('auth').hidden = !on; document.body.style.overflow = on ? 'hidden' : ''; if (on) { $('authMsg').textContent = ''; setTimeout(() => $('au-email').focus(), 50); } }
+function authMode(isNew) { authNew = isNew; $('authGo').textContent = isNew ? 'Create account' : 'Sign in'; $('authAlt').textContent = isNew ? 'Have an account? Sign in' : 'New here? Create an account'; $('authTag').textContent = isNew ? 'Create your account to start your log.' : 'Sign in to open your log.'; $('au-pass').autocomplete = isNew ? 'new-password' : 'current-password'; $('authMsg').textContent = ''; }
+$('authAlt').addEventListener('click', () => authMode(!authNew));
+$('authForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (!sb) return; const email = $('au-email').value.trim(), password = $('au-pass').value, go = $('authGo'), msg = $('authMsg');
+  go.disabled = true; msg.textContent = authNew ? 'Creating your account' : 'Signing in';
+  try {
+    const res = authNew ? await sb.auth.signUp({ email, password }) : await sb.auth.signInWithPassword({ email, password });
+    if (res.error) { const m = String(res.error.message || '');
+      msg.textContent = /invalid login/i.test(m) ? 'That email and password do not match.' : /already registered/i.test(m) ? 'That email already has an account. Sign in instead.' : /at least/i.test(m) ? 'Use a password with at least 6 characters.' : /fetch|network/i.test(m) ? 'No connection. Check your internet and try again.' : m || 'That did not work. Try again.'; }
+    else if (!res.data.session) msg.textContent = 'Check your email to confirm your account, then sign in.';
+    else { $('au-pass').value = ''; msg.textContent = ''; await connect(); }
+  } catch (err) { msg.textContent = 'No connection. Check your internet and try again.'; }
+  go.disabled = false;
+});
+async function connect() {
+  if (!sb) { S.mode = 'local'; S.loaded = true; render(); return; }
+  let session = null; try { session = (await sb.auth.getSession()).data.session; } catch (e) {}
+  if (!session) { uidNow = null; showAuth(true); return; }
+  uidNow = session.user.id; userEmail = session.user.email || ''; showAuth(false);
+  $('acctLine').textContent = 'Signed in as ' + userEmail + '. Your log is private to this account.';
+  S.mode = 'cloud'; S.loaded = false; S.slow = false; render();
+  settingsRef = { set: data => putDoc('settings', 'main', data) };
+  daysCol = { doc: id => ({ set: data => putDoc('days', id, data) }) };
+  foodsCol = { add: data => { const id = newId(); S.foods.push({ ...data, _id: id }); sortFoods(); return putDoc('foods', id, data); },
+    doc: id => ({ delete: () => { S.foods = S.foods.filter(x => x._id !== id); sortFoods(); return dropDoc('foods', id); } }) };
+  const ok = await pull();
+  if (!ok) { S.mode = 'local'; S.loaded = true; render(); return; }
+  S.loaded = true; S.setLoaded = true; render(); setTimeout(maybeIntro, 0);
+}
+async function refresh() { if (!sb || !uidNow || pendingWrites) return; if (S.mode === 'local') { connect(); return; } if (await pull()) render(); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+addEventListener('online', refresh);
+$('acctOut').addEventListener('click', async () => { if (!sb) return; try { await sb.auth.signOut(); } catch (e) {} location.reload(); });
+$('acctExport').addEventListener('click', async () => {
+  if (!sb || !uidNow) return; const { data, error } = await sb.from('docs').select('col,id,data').limit(5000); if (error) { toast('The backup could not be made. Check your connection.', true); return; }
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'nectar', v: 1, saved: new Date().toISOString(), docs: data })], { type: 'application/json' })), a = document.createElement('a');
+  a.href = url; a.download = 'nectar-backup-' + TODAY + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); toast('Backup saved');
+});
+$('acctImport').addEventListener('click', () => $('acctFile').click());
+$('acctFile').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file || !sb || !uidNow) return;
+  try { const j = JSON.parse(await file.text()); if (!j || j.app !== 'nectar' || !Array.isArray(j.docs)) throw 0;
+    const rows = j.docs.filter(x => x && ['days', 'foods', 'settings'].includes(x.col) && typeof x.id === 'string' && x.data && typeof x.data === 'object').map(x => ({ user_id: uidNow, col: x.col, id: x.id, data: x.data, updated_at: new Date().toISOString() }));
+    if (!rows.length) throw 0;
+    for (let i = 0; i < rows.length; i += 200) { const { error } = await sb.from('docs').upsert(rows.slice(i, i + 200)); if (error) throw error; }
+    await pull(); render(); toast('Backup restored, ' + rows.filter(x => x.col === 'days').length + ' days loaded');
+  } catch (err) { toast('That file could not be restored.', true); }
+});
+async function connectSample() { sample = null; }
+if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+'''
+h = h[:a] + storage + h[b:]
+assert 'claude.use' not in h, 'leftover claude.use'
+open(out, 'w', encoding='utf-8').write(h)
+print('ok', len(h))
