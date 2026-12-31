@@ -205,6 +205,9 @@ sub('.preview b{display:block;font:600 22px var(--body)}', '.preview b{display:b
 # ---- Build it opens straight on the ingredient search. The empty builder screen only repeated the meal page. ----
 sub("setPane('build'); $('sheetTitle').textContent = 'Build ' + mealName(meal); }", "setPane(S.sheet.basket.length ? 'build' : 'search'); $('sheetTitle').textContent = 'Build ' + mealName(meal); }")
 
+# ---- a long food name must not push a Today meal card wider than the screen ----
+sub('.mrow{display:grid;grid-template-columns:48px 1fr;gap:8px;align-items:start}', '.mrow{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;align-items:start}\n.mrow>.meal{min-width:0}')
+
 # ---- barcode scanner (scan.js, with the reader in vendor/) ----
 sub('</body>', '<script src="scan.js"></script>\n</body>')
 

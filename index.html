@@ -281,7 +281,8 @@ label.f input,label.f select{border:1px solid var(--line);background:var(--solid
 .dots i{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line)}
 .dots i.on{border:0;background:linear-gradient(135deg,var(--g3),var(--g2))}
 .dots i.goal{border-style:dashed;border-color:var(--accent)}
-.mrow{display:grid;grid-template-columns:48px 1fr;gap:8px;align-items:start}
+.mrow{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;align-items:start}
+.mrow>.meal{min-width:0}
 .mrow{align-items:stretch}
 .mt{padding-top:20px;font-weight:600;font-size:15px;line-height:1.1;display:flex;flex-direction:column;align-items:center;text-align:center}
 .mt::after{content:"";order:2;width:11px;height:11px;border-radius:50%;margin-top:10px;background:rgba(255,255,255,.35);border:2px solid #fff;flex:none}
