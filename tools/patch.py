@@ -191,7 +191,7 @@ sub('.basket{display:flex;flex-wrap:wrap;gap:6px}', '#results{display:flex;flex-
 # ---- meal builder totals: one bar per number, with how much is left ----
 sub('<div class="preview num" id="b-totals"></div>', '<div class="btot num" id="b-totals"></div>')
 sub("""  $('b-totals').innerHTML = [['cal', 'Calories', ''], ['p', 'Protein', ' g'], ['c', 'Carbs', ' g'], ['f', 'Fat', ' g']].map(x => '<div><b>' + r(tt[x[0]]) + '</b><span>' + x[1] + '<br>of ' + r(t[x[0]]) + x[2] + '</span></div>').join('');""",
-    """  $('b-totals').innerHTML = [['cal', 'Calories', ' cal', 'accent'], ['p', 'Protein', ' g', 'protein'], ['c', 'Carbs', ' g', 'carbs'], ['f', 'Fat', ' g', 'fat']].map(x => { const have = r(tt[x[0]]), goal = r(t[x[0]]), left = goal - have, pct = goal ? Math.min(100, have / goal * 100) : have ? 100 : 0;
+    """  $('b-totals').innerHTML = [['cal', 'Calories', ' cal', 'accent'], ['p', 'Protein', ' g', 'protein'], ['c', 'Carbs', ' g', 'carbs'], ['f', 'Fat', ' g', 'fat']].map(x => { const have = e5(tt[x[0]], t[x[0]], x[0] === 'cal'), goal = r(t[x[0]]), left = goal - have, pct = goal ? Math.min(100, have / goal * 100) : have ? 100 : 0;
     return '<div class="bt' + (left < 0 ? ' over' : left === 0 && goal ? ' hit' : '') + '"><div class="bth"><span class="btn">' + x[1] + '<small>' + have + ' of ' + goal + (x[0] === 'cal' ? '' : x[2]) + '</small></span><span class="btv">' + (left > 0 ? '<b>' + left + x[2] + '</b> left' : left < 0 ? '<b>' + -left + x[2] + '</b> over' : '<b>On target</b>') + '</span></div><div class="btbar" role="img" aria-label="' + x[1] + ', ' + have + ' of ' + goal + '"><i style="width:' + pct.toFixed(0) + '%;background:var(--' + x[3] + ')"></i></div></div>'; }).join('');""")
 sub('.preview b{display:block;font:600 22px var(--body)}', '.preview b{display:block;font:600 22px var(--body)}\n'
     '.btot{background:var(--bg);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:14px}\n'
@@ -209,7 +209,7 @@ sub("setPane('build'); $('sheetTitle').textContent = 'Build ' + mealName(meal); 
 sub('.mrow{display:grid;grid-template-columns:48px 1fr;gap:8px;align-items:start}', '.mrow{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;align-items:start}\n.mrow>.meal{min-width:0}')
 
 # ---- clean numbers: daily targets and every meal's plan are multiples of 5 (calories follow, since 4P + 4C + 9F of clean macros is clean) ----
-sub('const r1 = n => Math.round(n * 10) / 10;', 'const r1 = n => Math.round(n * 10) / 10;\nconst r5 = n => Math.round((+n || 0) / 5) * 5;\nconst T5 = t => ({ ...t, cal: r5(t.cal), p: r5(t.p), c: r5(t.c), f: r5(t.f), fi: r5(t.fi) });')
+sub('const r1 = n => Math.round(n * 10) / 10;', 'const r1 = n => Math.round(n * 10) / 10;\nconst r5 = n => Math.round((+n || 0) / 5) * 5;\nconst T5 = t => ({ ...t, cal: r5(t.cal), p: r5(t.p), c: r5(t.c), f: r5(t.f), fi: r5(t.fi) });\n/* eaten totals show as multiples of 5 too. Nearest 5, or up to the next 5 once the total is past its target (the same margins the app already calls over). */\nconst e5 = (v, goal, cal) => goal != null && v - goal > (cal ? 10 : 2) ? Math.ceil(v / 5 - 1e-9) * 5 : r5(v);\nconst eat5 = (t, g) => ({ ...t, cal: e5(t.cal, g && g.cal, true), p: e5(t.p, g && g.p), c: e5(t.c, g && g.c), f: e5(t.f, g && g.f), fi: r5(t.fi) });')
 h, n5 = re.subn(r'S\.targets = ([^;\n]+);', r'S.targets = T5(\1);', h)
 assert n5 == 5, 'expected 5 places that set the daily targets, found %d' % n5
 sub("""  const split = (total, w, ids) => { const sw = ids.reduce((a, id) => a + w[id], 0), out = {}; let used = 0;
@@ -218,6 +218,12 @@ sub("""  const split = (total, w, ids) => { const sw = ids.reduce((a, id) => a +
   const split = (total, w, ids) => { const sw = ids.reduce((a, id) => a + w[id], 0), out = {}, U = Math.ceil(Math.max(0, total) / 5 - 1e-9), raw = ids.map(id => sw ? U * w[id] / sw : 0), fl = raw.map(x => Math.floor(x + 1e-9)); let left = U - fl.reduce((a, b) => a + b, 0);
     raw.map((x, i) => [x - fl[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).forEach(([, i]) => { if (left > 0) { fl[i]++; left--; } }); ids.forEach((id, i) => { out[id] = fl[i] * 5; }); return out; };""")
 sub('fl = Math.min(FLOOR, Math.floor(total / n)), extra', 'fl = Math.min(FLOOR, Math.floor(total / n / 5 + 1e-9) * 5), extra')
+
+# ---- the totals shown for a day and for each meal use the clean eaten numbers. Each food keeps its exact label numbers. ----
+sub('items = itemsOf(S.sel), s = sum(items), ok = canWrite();', 'items = itemsOf(S.sel), s = eat5(sum(items), T), ok = canWrite();')
+sub('ms = sum(list), pl = P.meals[id].plan;', 'pl = P.meals[id].plan, ms = eat5(sum(list), pl);')
+sub('ms = sum(list), pl = M.plan, lkd = M.locked,', 'pl = M.plan, ms = eat5(sum(list), pl), lkd = M.locked,')
+sub("const pl = planFor(S.sel).meals[S.sheet.meal].plan, e = sum(itemsOf(S.sel).filter(it => it.meal === S.sheet.meal));", "const pl = planFor(S.sel).meals[S.sheet.meal].plan, e = eat5(sum(itemsOf(S.sel).filter(it => it.meal === S.sheet.meal)), pl);")
 
 # ---- barcode scanner (scan.js, with the reader in vendor/) ----
 sub('</body>', '<script src="scan.js"></script>\n</body>')
