@@ -176,7 +176,7 @@ $('acctFile').addEventListener('change', async e => {
 async function connectSample() { sample = null; }
 /* keep the strip behind the phone's clock the same color as the top of the sky, whatever the phase, palette or brightness */
 function tintTop() { const sky = document.querySelector('.sky'); if (!sky) return; const c = getComputedStyle(sky).backgroundColor; if (!c || c === 'rgba(0, 0, 0, 0)' || c === tintTop.last) return; tintTop.last = c;
-  document.documentElement.style.backgroundColor = c; document.body.style.backgroundColor = c; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c); }
+  document.body.style.backgroundColor = c; /* body only. Giving the page root its own color would make the body paint a flat layer over the sky. */ const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c); }
 (() => { const sky = document.querySelector('.sky'), again = () => { tintTop(); setTimeout(tintTop, 900); setTimeout(tintTop, 1900); };
   again(); if (sky && window.MutationObserver) { const mo = new MutationObserver(again); mo.observe(sky, { attributes: true }); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-pal', 'class'] }); }
   try { matchMedia('(prefers-color-scheme:dark)').addEventListener('change', again); } catch (e) {} })();
