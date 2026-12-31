@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Nectar, a food diary with meal plans timed around your day.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#D0654F">
@@ -23,7 +23,15 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#190F13;--surface:rgba(34,20,28,.56);--solid:#2B1A21;--ink:#FFF3EE;--muted:#CDB3BA;--line:rgba(255,255,255,.13);--accent:#E08A70;--on-accent:#2A0F0A;--protein:#E3A3B3;--carbs:#E8BE8E;--fat:#BBA8DD;--gold:#8CC9BA;--over:#E07A84;--sage:#4B2A2F;--edge:rgba(255,255,255,.1)}}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#190F13;--surface:rgba(34,20,28,.56);--solid:#2B1A21;--ink:#FFF3EE;--muted:#CDB3BA;--line:rgba(255,255,255,.13);--accent:#E08A70;--on-accent:#2A0F0A;--protein:#E3A3B3;--carbs:#E8BE8E;--fat:#BBA8DD;--gold:#8CC9BA;--over:#E07A84;--sage:#4B2A2F;--edge:rgba(255,255,255,.1)}
 *{box-sizing:border-box}
-html,body{margin:0}
+html,body{margin:0;overflow-x:hidden;overscroll-behavior:none;touch-action:pan-y}
+html{-webkit-text-size-adjust:100%}
+input[type="date"],input[type="time"]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;width:100%;box-sizing:border-box;display:block;min-height:48px}
+input::-webkit-date-and-time-value{text-align:left;margin:0}
+.cityl{display:flex;flex-direction:column;margin-top:6px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--solid)}
+.cityl[hidden]{display:none}
+.cityl button{border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);text-align:left;padding:13px 14px;font:500 15px/1.2 var(--body);cursor:pointer}
+.cityl button:first-child{border-top:0}
+.cityn{font-size:12.5px;margin:6px 2px 0;min-height:1em;opacity:.8}
 body{background:var(--bg);color:#fff;font:400 16px/1.45 var(--body);-webkit-text-size-adjust:100%;overflow-x:hidden}
 main{max-width:520px;margin:0 auto;padding:18px 16px 140px;display:flex;flex-direction:column;gap:16px;position:relative}
 h1,h2{font-family:var(--body);font-weight:700;margin:0;text-wrap:balance;letter-spacing:-.02em}
@@ -481,6 +489,10 @@ body.bron nav.tabbar{opacity:.25;transition:opacity .6s}
     <h2>Cycle syncing</h2>
     <p class="note muted" style="margin-top:6px">Enter the first day of your last period. The app estimates your phase each day and adjusts its tips. Estimates are approximate, and research on eating by cycle phase is limited, so treat it as a nudge.</p>
     <p class="note muted">Tracking with an Oura ring or another app? Copy your last period start and the predicted next period from it. The predicted date sets your cycle length here, so the phases follow your tracker.</p>
+    <p class="note" style="margin-top:14px;font-weight:700">Where are you now?</p>
+    <div class="cta" id="stagePick" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="chipb" type="button" data-stage="">Regular cycle</button><button class="chipb" type="button" data-stage="peri">Perimenopause</button><button class="chipb" type="button" data-stage="post">Menopause</button></div>
+    <p class="note muted" id="stageNote" style="margin-top:8px"></p>
+    <div id="cycleFields">
     <form id="cycleForm">
       <div class="grid4">
         <label class="f">Last period started<input id="c-start" type="date"></label>
@@ -509,16 +521,14 @@ body.bron nav.tabbar{opacity:.25;transition:opacity .6s}
     <h2>Your <em>chart</em></h2>
     <p class="note muted" id="signLine" style="margin-top:6px"></p>
     <form id="signForm">
-      <div class="chr" style="margin-top:12px;grid-template-columns:1fr 1fr">
+      <div class="chr" style="margin-top:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
         <label class="f">Birth date<input id="b-date" type="date"></label>
         <label class="f">Birth time<input id="b-time" type="time"></label>
       </div>
-      <label class="f" style="margin-top:10px">Birth place<select id="b-place"></select></label>
-      <div class="chr" id="b-other" style="grid-template-columns:1fr 1fr 1fr" hidden>
-        <label class="f">Latitude<input id="b-lat" type="number" step="any" placeholder="36.0"></label>
-        <label class="f">Longitude<input id="b-lon" type="number" step="any" placeholder="-115.0"></label>
-        <label class="f">UTC offset<input id="b-off" type="number" step="any" placeholder="-8"></label>
-      </div>
+      <label class="f" style="margin-top:10px">Birth city<input id="b-city" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Start typing a city"></label>
+      <div class="cityl" id="b-cityl" hidden></div><p class="cityn muted" id="b-cityn"></p>
+      <p class="note muted" style="margin:0;font-size:11px">City data from GeoNames (geonames.org), CC-BY-4.0.</p>
+      <input id="b-place" type="hidden"><input id="b-lat" type="hidden"><input id="b-lon" type="hidden"><input id="b-off" type="hidden"><input id="b-tz" type="hidden">
       <button class="ghost" id="b-calc" type="button" style="margin-top:12px;width:100%">Work out my chart from this</button>
       <p class="note muted">Your placements fill in from your birth details, and you can correct any of them by hand. Rising sets your whole sign houses. A birth time and place are needed for your rising sign and exact moon.</p>
       <div id="chartRows"></div>
@@ -631,12 +641,15 @@ body.inopen{overflow:hidden}
       <label class="inf">Usual workout time<input id="i-wo" type="time"></label></section>
     <section class="instep" hidden><h2 id="i-pacet">Pick your <em>pace</em></h2><p class="inp" id="i-pacep">Slower keeps more muscle and energy. Faster gets there sooner.</p><div class="inchips" data-pick="pace" id="i-pace"></div></section>
     <section class="instep" hidden><h2>Sync with your <em>cycle?</em></h2><p class="inp">Optional. Enter the first day of your last period, or tap the phase your tracker shows today. Leave both empty to skip.</p>
+      <div class="inchips" data-pick="stage" style="margin-bottom:14px"><button class="inchip" type="button" data-v="cycle">I have a cycle</button><button class="inchip" type="button" data-v="peri">Perimenopause</button><button class="inchip" type="button" data-v="post">Menopause</button></div>
+      <div id="i-cyc">
       <div class="ing"><label class="inf">Last period started<input id="i-cstart" type="date"></label><label class="inf">Cycle length, days<input id="i-clen" type="number" inputmode="numeric" min="20" max="45"></label></div>
-      <div class="inchips" data-pick="phase"><button class="inchip" type="button" data-v="menstrual">Menstrual</button><button class="inchip" type="button" data-v="follicular">Follicular</button><button class="inchip" type="button" data-v="ovulatory">Ovulatory</button><button class="inchip" type="button" data-v="luteal">Luteal</button></div></section>
+      <div class="inchips" data-pick="phase"><button class="inchip" type="button" data-v="menstrual">Menstrual</button><button class="inchip" type="button" data-v="follicular">Follicular</button><button class="inchip" type="button" data-v="ovulatory">Ovulatory</button><button class="inchip" type="button" data-v="luteal">Luteal</button></div></div><p class="inp" id="i-meno" hidden style="margin-top:4px">No phases to track. Your Coach tab will show a menopause guide for food, training, sleep and the scale.</p></section>
     <section class="instep" hidden><h2>When and where were you <em>born?</em></h2><p class="inp">Optional. Your birth date, time and place let the app work out your chart, so the sky notes are about you. Skip the time if you do not know it.</p>
       <div class="ing"><label class="inf">Birth date<input id="i-bdate" type="date"></label><label class="inf">Birth time<input id="i-btime" type="time"></label></div>
-      <label class="inf">Birth place<select id="i-bplace"></select></label>
-      <div class="ing" id="i-bother" style="grid-template-columns:1fr 1fr 1fr" hidden><label class="inf">Latitude<input id="i-blat" type="number" step="any" placeholder="36.0"></label><label class="inf">Longitude<input id="i-blon" type="number" step="any" placeholder="-115.0"></label><label class="inf">UTC offset<input id="i-boff" type="number" step="any" placeholder="-8"></label></div></section>
+      <label class="inf">Birth city<input id="i-bcity" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Start typing a city"></label>
+      <div class="cityl" id="i-bcityl" hidden></div><p class="cityn" id="i-bcityn"></p>
+      <input id="i-bplace" type="hidden"><input id="i-blat" type="hidden"><input id="i-blon" type="hidden"><input id="i-boff" type="hidden"><input id="i-btz" type="hidden"></section>
     <section class="instep" hidden><h2>Your plan is <em>ready</em></h2><div id="i-sum"></div></section>
     <div class="infoot"><button class="inbtn" id="in-next" type="button">Get started</button></div>
   </div>
@@ -890,7 +903,7 @@ function writeDay(k) {
 }
 function setDay(k, items) { S.days[k] = items; render(); writeDay(k); }
 function setWeight(k, w) { if (w == null) delete S.weights[k]; else S.weights[k] = w; render(); writeDay(k); }
-function saveSettings() { if (S.mode === 'cloud') enqueue('settings', () => settingsRef.set({ ...S.targets, plan: { alc: S.plan.alc, workout: S.plan.workout, times: { ...S.plan.times }, cycle: S.plan.cycle || null, goal: S.plan.goal || null, me: S.plan.me || null, bump: !!S.plan.bump, ob: !!S.plan.ob, ci: S.plan.ci || '', bday: S.plan.bday || '', aim: S.plan.aim || '', def: S.plan.def || 0.15, chart: S.plan.chart || null, birth: S.plan.birth || null } })); }
+function saveSettings() { if (S.mode === 'cloud') enqueue('settings', () => settingsRef.set({ ...S.targets, plan: { alc: S.plan.alc, workout: S.plan.workout, times: { ...S.plan.times }, cycle: S.plan.cycle || null, goal: S.plan.goal || null, me: S.plan.me || null, bump: !!S.plan.bump, ob: !!S.plan.ob, meno: S.plan.meno || '', ci: S.plan.ci || '', bday: S.plan.bday || '', aim: S.plan.aim || '', def: S.plan.def || 0.15, chart: S.plan.chart || null, birth: S.plan.birth || null } })); }
 
 /* ---------- meal plan: split the day across four meals around the workout ---------- */
 const tmin = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
@@ -1010,15 +1023,15 @@ function planFrom(pl) {
     cycle: c && /^\d{4}-\d{2}-\d{2}$/.test(c.start || '') ? { start: c.start, len: Math.min(45, Math.max(20, Math.round(num(c.len)) || 28)), per: Math.min(10, Math.max(2, Math.round(num(c.per)) || 5)) } : null,
     me: pl.me && num(pl.me.age) && num(pl.me.hIn) ? { sex: pl.me.sex === 'm' ? 'm' : 'f', age: Math.round(num(pl.me.age)), hIn: num(pl.me.hIn), act: [1.2, 1.375, 1.55, 1.725].includes(+pl.me.act) ? +pl.me.act : 1.55 } : null,
     aim: ['lose', 'gain', 'recomp', 'maintain'].includes(pl.aim) ? pl.aim : '', def: [0.1, 0.15, 0.2].includes(+pl.def) ? +pl.def : 0.15, chart: (c0 => { const o = {}; if (c0 && typeof c0 === 'object') ['asc', 'sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'].forEach(id => { const x = c0[id]; if (x && ZOD.includes(x.s)) o[id] = { s: x.s, d: x.d == null || x.d === '' ? null : Math.min(29, Math.max(0, Math.floor(num(x.d)))) }; }); return Object.keys(o).length ? o : null; })(pl.chart),
-    birth: pl.birth && /^\d{4}-\d{2}-\d{2}$/.test(pl.birth.date || '') ? { date: pl.birth.date, time: tmin(pl.birth.time) != null ? pl.birth.time : '', place: pl.birth.place == null ? '' : String(pl.birth.place), lat: String(pl.birth.lat || ''), lon: String(pl.birth.lon || ''), off: String(pl.birth.off || '') } : null,
-    ci: /^\d{4}-\d{2}-\d{2}$/.test(pl.ci || '') ? pl.ci : '', ob: !!pl.ob, bday: /^\d\d-\d\d$/.test(pl.bday || '') ? pl.bday : '',
+    birth: pl.birth && /^\d{4}-\d{2}-\d{2}$/.test(pl.birth.date || '') ? { date: pl.birth.date, time: tmin(pl.birth.time) != null ? pl.birth.time : '', place: pl.birth.place == null ? '' : String(pl.birth.place), lat: String(pl.birth.lat || ''), lon: String(pl.birth.lon || ''), off: String(pl.birth.off || ''), tz: String(pl.birth.tz || '').slice(0, 60), cn: String(pl.birth.cn || '').slice(0, 90) } : null,
+    meno: ['peri', 'post'].includes(pl.meno) ? pl.meno : '', ci: /^\d{4}-\d{2}-\d{2}$/.test(pl.ci || '') ? pl.ci : '', ob: !!pl.ob, bday: /^\d\d-\d\d$/.test(pl.bday || '') ? pl.bday : '',
     goal: g && num(g.w) ? { w: num(g.w), date: /^\d{4}-\d{2}-\d{2}$/.test(g.date || '') ? g.date : '', start: num(g.start), days: Math.min(7, Math.max(1, Math.round(num(g.days)) || 5)) } : null };
   MEALS.forEach(m => { out.times[m[0]] = tmin(tm[m[0]]) != null ? tm[m[0]] : DEFPLAN.times[m[0]]; });
   return out;
 }
 const dayDiff = (a, b) => Math.round((fromKey(a) - fromKey(b)) / 864e5);
 function phaseOf(k) {
-  const c = S.plan.cycle; if (!c) return null;
+  const c = S.plan.cycle; if (!c || S.plan.meno === 'post') return null;
   const day = ((dayDiff(k, c.start) % c.len) + c.len) % c.len + 1, ov = c.len - 14;
   const name = day <= c.per ? 'menstrual' : day < ov - 1 ? 'follicular' : day <= ov + 1 ? 'ovulatory' : 'luteal';
   return { name, day, toNext: c.len - day + 1 };
@@ -1087,6 +1100,9 @@ $('themeBtn').addEventListener('click', () => { const d = document.documentEleme
 $('themePick').addEventListener('click', e => { const b = e.target.closest('[data-theme-set]'); if (b) THEME.set(b.dataset.themeSet); });
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => THEME.paint());
 THEME.paint();
+/* keep the page from zooming on phones */
+['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
 let briefFood = '';
 function coachTab(t) { document.querySelectorAll('#coachSeg [data-cs]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.cs === t))); document.querySelectorAll('.cpane').forEach(el => { el.hidden = el.dataset.cp !== t; }); }
 const PHFEEL = { menstrual: 'energy tends to run lower, so go easy on yourself', follicular: 'energy and strength are climbing', ovulatory: 'energy is often at its peak', luteal: 'energy is steadier and appetite runs higher' };
@@ -1137,6 +1153,27 @@ function goalHTML() {
 }
 function renderGoal() { const h = goalHTML(); $('goalMini').innerHTML = h; $('goalCard').innerHTML = h; renderCheck(); }
 /* ---------- weekly check-in: compare real progress to the goal and re-aim calories ---------- */
+/* ---------- life stage: perimenopause and menopause guides ---------- */
+const MENO = {
+  post: { title: 'Menopause', lead: 'No monthly phases now. The focus shifts to muscle, bone, sleep and steady energy.', what: 'After menopause, estrogen and progesterone stay low instead of rising and falling each month. That changes where the body stores fat, makes muscle and bone harder to keep, and can bring hot flashes and lighter sleep. What you eat and how you train have more effect now, not less.',
+    eat: ['Protein, calcium and fiber', 'Protein matters more now because muscle is harder to hold. Aim for a solid serving at every meal and reach your protein target daily. Get calcium from dairy, fortified milks, sardines, tofu and leafy greens, and ask your doctor about vitamin D. Fiber, beans, oats and olive oil support heart health and cholesterol, which become more important after menopause. Alcohol, caffeine and spicy food set off hot flashes for many people.', ['Greek yogurt', 'Salmon', 'Tofu', 'Lentils', 'Leafy greens', 'Oats', 'Sardines', 'Berries']],
+    train: ['Lift, and keep lifting', 'Strength training two to four times a week is the single most useful habit now. It protects muscle and bone and keeps your metabolism up. Add some impact, like brisk walking, stairs or light jumping, if your joints allow, plus balance work. Cardio still matters for your heart.'],
+    mood: ['Steadier, with some dips', 'Without the monthly swing, energy is more even day to day. Low mood, brain fog and anxiety can still show up, especially when sleep is poor.'],
+    scale: ['Watch your waist and strength too', 'Fat tends to move toward the middle and muscle is easier to lose, so the scale alone can mislead. Track your waist, how your clothes fit and whether your lifts are going up. Your calorie needs are a little lower than before, so smaller, steady deficits work better than big cuts.'],
+    sleep: ['Cool and consistent', 'Night sweats and lighter sleep are common. A cool room, breathable bedding, less alcohol and a regular bedtime help most. Slow breathing before bed can ease hot flashes for some people.'], breath: 'coherent' },
+  peri: { title: 'Perimenopause', lead: 'Hormones are swinging more widely. Cycles get less predictable, so go by how you feel.', what: 'In the years before menopause, estrogen rises and falls unevenly and progesterone drops. Cycles can get shorter, longer or skip, and symptoms like hot flashes, poor sleep, heavier periods and mood changes can come and go. Phase estimates are less reliable now.',
+    eat: ['Steady meals, more protein', 'Keep protein high at every meal to hold muscle, and build meals around fiber and complex carbs to keep energy and blood sugar steady. Include iron-rich foods if your periods are heavier, and calcium from dairy, fortified milks, tofu or leafy greens. Alcohol and caffeine tend to worsen hot flashes and sleep.', ['Eggs', 'Greek yogurt', 'Lentils', 'Salmon', 'Leafy greens', 'Oats', 'Pumpkin seeds']],
+    train: ['Strength first', 'Make strength training the base of your week to protect muscle and bone. Keep cardio, and on days when sleep was poor, lower the intensity and keep the habit.'],
+    mood: ['Up and down', 'Mood swings, anxiety and brain fog are common and often track with sleep. Notice patterns without judging them.'],
+    scale: ['Expect more swings', 'Water weight can swing more than it used to and fat may start to shift toward the middle. Compare month to month, and track your waist and strength alongside the scale.'],
+    sleep: ['Protect it', 'Sleep often gets lighter and night sweats can start. A cool room, less alcohol and a consistent bedtime help most.'], breath: 'exhale' }
+};
+const cySec = (t, a, open) => '<details class="deep"' + (open ? ' open' : '') + '><summary><b>' + t + '</b><span>' + a[0] + '</span></summary><div><p class="note" style="margin:0">' + a[1] + '</p>' + (a[2] ? '<div class="tags" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">' + a[2].map(f => '<span class="pill sage">' + f + '</span>').join('') + '</div>' : '') + '</div></details>';
+function menoHTML(kind) { const x = MENO[kind], bt = brTech(x.breath);
+  return '<h2>' + x.title + '</h2><p class="lead" style="font:400 19px/1.45 var(--display);margin:10px 0 0">' + x.lead + '</p><p class="note" style="margin-top:12px">' + x.what + '</p>'
+    + cySec('Eat', x.eat, true) + cySec('Train', x.train) + cySec('Energy and mood', x.mood) + cySec('The scale', x.scale) + cySec('Sleep', x.sleep)
+    + '<div class="cta" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="chipb hot" type="button" data-breath="' + x.breath + '">Breath for this stage, ' + bt.name.toLowerCase() + '</button><button class="chipb" type="button" data-go="plan">Change my stage</button></div>'
+    + '<p class="note muted" style="margin-top:14px">This is general guidance, and symptoms vary a lot from person to person. Hot flashes, sleep problems, mood changes or bleeding after menopause are worth raising with your doctor, who can also talk through hormone therapy and bone health checks.</p>'; }
 /* ---------- cycle syncing, in depth ---------- */
 const CYC = {
   menstrual: { lead: 'Hormones are at their lowest. This is a reset, so ease in and rebuild.', what: 'Estrogen and progesterone have both dropped, which triggers your period. Energy and motivation are often lower for the first couple of days, then lift as estrogen starts to climb again.',
@@ -1167,14 +1204,16 @@ const CYC = {
 function cycleMap() { const c = S.plan.cycle, ov = c.len - 14; return [['menstrual', 1, c.per], ['follicular', c.per + 1, Math.max(c.per + 1, ov - 2)], ['ovulatory', ov - 1, ov + 1], ['luteal', ov + 2, c.len]].filter(x => x[2] >= x[1]); }
 function cycleHTML(k) {
   const ph = phaseOf(k), c = S.plan.cycle;
+  if (S.plan.meno === 'post' || (S.plan.meno === 'peri' && !ph)) return menoHTML(S.plan.meno || 'post');
   if (!ph) return '<h2>Your <em>cycle</em></h2><p class="note muted" style="margin-top:8px">Cycle syncing is off. Add the first day of your last period and this tab will follow your phase with what to eat, how to train and what the scale is doing.</p><div class="cta" style="margin-top:12px"><button class="chipb hot" type="button" data-go="plan">Set it up</button></div>';
   const x = CYC[ph.name], map = cycleMap(), i = map.findIndex(m => m[0] === ph.name), cur = map[i], nxt = map[(i + 1) % map.length], toPhase = cur[2] - ph.day + 1, into = ph.day - cur[1] + 1, lenP = cur[2] - cur[1] + 1;
   const dstr = n => fromKey(shift(k, n)).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }), ov = c.len - 14, toOv = ov - ph.day, late = ph.name === 'luteal' && ph.toNext <= 5;
-  const sec = (t, a, open) => '<details class="deep"' + (open ? ' open' : '') + '><summary><b>' + t + '</b><span>' + a[0] + '</span></summary><div><p class="note" style="margin:0">' + a[1] + '</p>' + (a[2] ? '<div class="tags" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">' + a[2].map(f => '<span class="pill sage">' + f + '</span>').join('') + '</div>' : '') + '</div></details>';
+  const sec = cySec;
   let h = '<h2>' + PHASE[ph.name][0] + ' phase, <em>day ' + ph.day + '</em></h2><p class="lead" style="font:400 19px/1.45 var(--display);margin:10px 0 0">' + x.lead + '</p>';
   h += '<div class="cyb" role="img" aria-label="Cycle day ' + ph.day + ' of ' + c.len + '">' + map.map(m => '<i class="cy-' + m[0] + (m[0] === ph.name ? ' on' : '') + '" style="flex:' + (m[2] - m[1] + 1) + '"></i>').join('') + '<u style="left:' + ((ph.day - 0.5) / c.len * 100).toFixed(1) + '%"></u></div><div class="cyl">' + map.map(m => '<span style="flex:' + (m[2] - m[1] + 1) + '"' + (m[0] === ph.name ? ' class="on"' : '') + '>' + PHASE[m[0]][0] + '</span>').join('') + '</div>';
   h += '<p class="note muted num" style="margin-top:10px">Day ' + into + ' of about ' + lenP + ' in this phase. ' + PHASE[nxt[0]][0] + ' starts in about ' + toPhase + ' day' + (toPhase === 1 ? '' : 's') + ', around ' + dstr(toPhase) + '.</p>';
   if (late) h += '<p class="rxnote" style="margin-top:10px">Your period is due in about ' + ph.toNext + ' day' + (ph.toNext === 1 ? '' : 's') + '. Cravings, bloating and a heavier scale are expected now. Hold your plan and judge the week after.</p>';
+  if (S.plan.meno === 'peri') h += '<p class="rxnote" style="margin-top:10px">You are tracking perimenopause, so these phase dates are rougher than usual. ' + MENO.peri.what + '</p>';
   h += '<p class="note" style="margin-top:12px">' + x.what + '</p>';
   h += sec('Eat', [x.eat[0], x.eat[1] + (S.plan.bump && ph.name === 'luteal' ? ' Your target already includes 100 extra calories of carbs today.' : ph.name === 'luteal' ? ' You can turn on 100 extra calories of carbs for this phase on the Plan tab.' : ''), x.eat[2]], true) + sec('Train', x.train) + sec('Energy and mood', x.mood) + sec('The scale', x.scale) + sec('Sleep', x.sleep);
   const bt = brTech(x.breath);
@@ -1299,8 +1338,10 @@ $('goalForm').addEventListener('click', e => { const b = e.target.closest('[data
   if (u && recIntake && canWrite()) { const x = recIntake; S.targets = { cal: x.cal, p: x.p, c: x.c, f: x.f, fi: x.fi }; S.plan = planFrom({ ...S.plan, me: meForm(), aim: $('g-aim').value, def: $('g-def').value, goal: { w: $('g-weight').value, date: $('g-date').value, start: $('g-start').value, days: $('g-days').value } }); tDirty = false; pDirty = false; render(); keepSettings(); toast('Daily targets updated to ' + x.cal.toLocaleString() + ' calories'); } });
 $('goalForm').addEventListener('input', renderRec);
 let pDirty = false;
+function renderStage() { const m = S.plan.meno || ''; document.querySelectorAll('#stagePick [data-stage]').forEach(b => b.classList.toggle('hot', b.dataset.stage === m)); $('cycleFields').hidden = m === 'post'; $('stageNote').textContent = m === 'post' ? 'Phase tracking is off. The Cycle tab in Coach now shows your menopause guide.' : m === 'peri' ? 'Keep logging your period if you still have one. The Cycle tab adds perimenopause guidance and treats the dates as rough.' : ''; }
+$('stagePick').addEventListener('click', e => { const b = e.target.closest('[data-stage]'); if (!b || !canWrite()) return; S.plan = planFrom({ ...S.plan, meno: b.dataset.stage }); render(); keepSettings(); toast(b.dataset.stage === 'post' ? 'Set to menopause' : b.dataset.stage === 'peri' ? 'Set to perimenopause' : 'Set to regular cycle'); });
 function fillPlanForms() {
-  const g = S.plan.goal, c = S.plan.cycle; pDirty = false;
+  renderStage(); const g = S.plan.goal, c = S.plan.cycle; pDirty = false;
   $('g-weight').value = g ? g.w : ''; $('g-date').value = g ? g.date : ''; $('g-start').value = g && g.start ? g.start : ''; $('g-days').value = g ? g.days : 5; $('g-aim').value = S.plan.aim || ''; $('g-def').value = String(S.plan.def || 0.15); const me = S.plan.me; $('g-sex').value = me ? me.sex : 'f'; $('g-age').value = me ? me.age : ''; $('g-ft').value = me ? Math.floor(me.hIn / 12) : ''; $('g-in').value = me ? Math.round((me.hIn % 12) * 10) / 10 : ''; $('g-act').value = me ? String(me.act) : '1.55';
   $('c-start').value = c ? c.start : ''; $('c-len').value = c ? c.len : 28; $('c-per').value = c ? c.per : 5; $('c-next').value = c ? shift(c.start, c.len) : ''; $('c-bump').checked = !!S.plan.bump; renderRec();
 }
@@ -1441,7 +1482,7 @@ function renderCosmic() {
     if (!pts.length) m3 += mrow('\u2605', 'Make this about your chart', 'Right now this reads the general sky. Add your birth date, time and place and it becomes personal.', '<button class="chipb" type="button" data-go="plan">Add my birth details</button>');
     /* one lead paragraph that ties body, mood and food together */
     const dl = k === TODAY ? 'today' : fromKey(k).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
-    $('brief').innerHTML = '<h2>Your read <em>for ' + dl + '</em></h2><div class="tags">' + (ph ? '<span class="pill sage">' + PHASE[ph.name][0] + ', day ' + ph.day + '</span>' : '') + '<span class="pill sage">' + m.name + ' in ' + ZOD[mo.sign] + '</span><span class="pill sage">' + ZOD[sk.b.sun.sign] + ' season</span></div>'
+    $('brief').innerHTML = '<h2>Your read <em>for ' + dl + '</em></h2><div class="tags">' + (ph ? '<span class="pill sage">' + PHASE[ph.name][0] + ', day ' + ph.day + '</span>' : S.plan.meno ? '<span class="pill sage">' + MENO[S.plan.meno].title + '</span>' : '') + '<span class="pill sage">' + m.name + ' in ' + ZOD[mo.sign] + '</span><span class="pill sage">' + ZOD[sk.b.sun.sign] + ' season</span></div>'
       + '<p class="lead">' + (ph ? 'You are in your ' + ph.name + ' phase, so ' + PHFEEL[ph.name] + '. ' : '') + 'The ' + ZOD[mo.sign] + ' moon makes the mood ' + SSTYLE[mo.sign].split(',')[0] + (hard ? ', with a little friction around ' + hard.np.kw : easy ? ', with support around ' + easy.np.kw : '') + '. ' + briefFood + '</p>';
     $('dpMoon').textContent = m.name + ' in ' + ZOD[mo.sign] + ', ' + r(m.ill * 100) + '% lit';
     $('dpSky').textContent = ZOD[sk.b.sun.sign] + ' season' + (sk.b.mercury.rx ? ', Mercury retrograde' : '') + ', where every planet is';
@@ -1480,22 +1521,47 @@ function usOffset(tz, y, m, d, hh) {
 function chartFrom(b) {
   if (!b || !/^\d{4}-\d{2}-\d{2}$/.test(b.date || '')) return null;
   const [y, m, d] = b.date.split('-').map(Number), tm = tmin(b.time), hasT = tm != null, hh = hasT ? Math.floor(tm / 60) : 12, mi = hasT ? tm % 60 : 0;
-  const pl = b.place !== '' && b.place !== 'other' && PLACES[+b.place] ? PLACES[+b.place] : null, lat = pl ? pl[1] : num(b.lat), lon = pl ? pl[2] : -Math.abs(0) + (parseFloat(b.lon) || 0), hasP = !!pl || (b.place === 'other' && b.lat !== '' && b.lon !== '' && b.off !== '');
-  const off = pl ? usOffset(pl[3], y, m, d, hh) : hasP ? parseFloat(b.off) || 0 : 0, dd = dOf(Date.UTC(y, m - 1, d, hh, mi) - (hasP ? off : 0) * 36e5), out = {};
+  const cty = b.place === 'city' && b.tz && b.lat !== '' && b.lon !== '', ctyOff = cty ? tzOff(b.tz, y, m, d, hh, mi) : null, pl = b.place !== '' && b.place !== 'other' && b.place !== 'city' && PLACES[+b.place] ? PLACES[+b.place] : null, lat = pl ? pl[1] : num(b.lat), lon = pl ? pl[2] : -Math.abs(0) + (parseFloat(b.lon) || 0), hasP = !!pl || (cty && ctyOff != null) || (b.place === 'other' && b.lat !== '' && b.lon !== '' && b.off !== '');
+  const off = pl ? usOffset(pl[3], y, m, d, hh) : cty && ctyOff != null ? ctyOff : hasP ? parseFloat(b.off) || 0 : 0, dd = dOf(Date.UTC(y, m - 1, d, hh, mi) - (hasP ? off : 0) * 36e5), out = {};
   ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'].forEach(id => { const l = bodyLon(id, dd); out[id] = { s: ZOD[Math.floor(l / 30)], d: id === 'moon' && !(hasT && hasP) ? null : Math.floor(l % 30) }; });
   if (hasT && hasP) { const th = n360(280.46061837 + 360.98564736629 * dd + lon) * D2R, eps = (23.4393 - 0.013 * dd / 36525) * D2R, a = n360(Math.atan2(Math.cos(th), -(Math.sin(th) * Math.cos(eps) + Math.tan(lat * D2R) * Math.sin(eps))) / D2R); out.asc = { s: ZOD[Math.floor(a / 30)], d: Math.floor(a % 30) }; }
   return out;
 }
-const birthFrom = pre => ({ date: $(pre + 'date').value, time: $(pre + 'time').value, place: $(pre + 'place').value, lat: $(pre + 'lat').value, lon: $(pre + 'lon').value, off: $(pre + 'off').value });
-function birthFill(pre) { const b = S.plan.birth || {}; $(pre + 'date').value = b.date || ''; $(pre + 'time').value = b.time || ''; $(pre + 'place').value = b.place == null ? '' : String(b.place); $(pre + 'lat').value = b.lat || ''; $(pre + 'lon').value = b.lon || ''; $(pre + 'off').value = b.off || ''; $(pre + 'other').hidden = $(pre + 'place').value !== 'other'; }
-['b-', 'i-b'].forEach(pre => { $(pre + 'place').innerHTML = placeOpts; $(pre + 'place').addEventListener('change', e => { $(pre + 'other').hidden = e.target.value !== 'other'; }); });
+const birthFrom = pre => ({ date: $(pre + 'date').value, time: $(pre + 'time').value, place: $(pre + 'place').value, lat: $(pre + 'lat').value, lon: $(pre + 'lon').value, off: $(pre + 'off').value, tz: $(pre + 'tz').value, cn: $(pre + 'place').value ? $(pre + 'city').value : '' });
+function birthFill(pre) { const b = S.plan.birth || {}, old = b.place !== '' && b.place != null && PLACES[+b.place]; $(pre + 'date').value = b.date || ''; $(pre + 'time').value = b.time || ''; $(pre + 'place').value = b.place == null ? '' : String(b.place); $(pre + 'lat').value = b.lat || ''; $(pre + 'lon').value = b.lon || ''; $(pre + 'off').value = b.off || ''; $(pre + 'tz').value = b.tz || ''; $(pre + 'city').value = b.cn || (old ? old[0] : b.place === 'other' && b.lat ? 'Custom location' : ''); $(pre + 'cityl').hidden = true; $(pre + 'cityn').textContent = ''; }
+/* ---------- birth place: type any city ---------- */
+let CITY = null, cityLoading = null;
+const cnorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const regionName = cc => { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(cc) || cc; } catch (e) { return cc; } };
+function loadCities() { if (CITY) return Promise.resolve(CITY); if (!cityLoading) cityLoading = fetch('cities.json').then(r => r.json()).then(d => { d.n = d.c.map(r => cnorm(r[0])); CITY = d; return d; }).catch(() => { cityLoading = null; return null; }); return cityLoading; }
+const cityLabel = r => r[0] + (r[1] ? ', ' + r[1] : '') + ', ' + regionName(r[2]);
+function citySearch(q) {
+  const parts = String(q).split(','), a = cnorm(parts[0]), b = cnorm(parts.slice(1).join(' ')), out = [], more = []; if (!CITY || a.length < 2) return out;
+  const fits = r => !b || cnorm(r[1]).startsWith(b) || cnorm(regionName(r[2])).includes(b) || cnorm(r[2]) === b;
+  for (let i = 0; i < CITY.c.length && out.length < 8; i++) { const n = CITY.n[i]; if (n.startsWith(a)) { if (fits(CITY.c[i])) out.push(CITY.c[i]); } else if (more.length < 8 && a.length >= 4 && n.includes(a) && fits(CITY.c[i])) more.push(CITY.c[i]); }
+  return out.concat(more).slice(0, 8);
+}
+function tzOff(tz, y, m, d, hh, mi) {
+  try { const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+    const at = ms => { const p = {}; f.formatToParts(new Date(ms)).forEach(x => { p[x.type] = +x.value; }); return (Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second) - ms) / 36e5; };
+    const loc = Date.UTC(y, m - 1, d, hh, mi); let o = at(loc); o = at(loc - o * 36e5); return isFinite(o) ? o : null; } catch (e) { return null; }
+}
+function cityWire(pre) {
+  const inp = $(pre + 'city'), list = $(pre + 'cityl'), note = $(pre + 'cityn'); let hits = [];
+  const clear = () => { $(pre + 'place').value = ''; $(pre + 'lat').value = ''; $(pre + 'lon').value = ''; $(pre + 'tz').value = ''; $(pre + 'off').value = ''; };
+  const show = () => { hits = citySearch(inp.value); list.hidden = !hits.length; list.innerHTML = hits.map((r, i) => '<button type="button" data-i="' + i + '">' + esc(cityLabel(r)) + '</button>').join(''); };
+  inp.addEventListener('input', () => { clear(); note.textContent = inp.value.trim().length < 2 ? '' : CITY ? '' : 'Loading cities'; loadCities().then(d => { if (!d) { note.textContent = 'The city list could not load. Check your connection and try again.'; return; } show(); note.textContent = inp.value.trim().length >= 2 && !hits.length ? 'No match. Try the nearest larger city.' : inp.value.trim().length >= 2 ? 'Pick your city from the list.' : ''; }); });
+  inp.addEventListener('focus', () => { loadCities(); });
+  list.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; const r = hits[+b.dataset.i]; inp.value = cityLabel(r); $(pre + 'place').value = 'city'; $(pre + 'lat').value = r[3]; $(pre + 'lon').value = r[4]; $(pre + 'tz').value = CITY.z[r[5]]; list.hidden = true; note.textContent = 'Time zone ' + CITY.z[r[5]].replace(/_/g, ' ') + '. Daylight saving on your birth date is handled for you.'; inp.dispatchEvent(new Event('change', { bubbles: true })); if (pre === 'b-') cDirty = true; });
+}
+['b-', 'i-b'].forEach(cityWire);
 
 /* ---------- intro: questions that set up the plan ---------- */
-const IN = { step: 0, def: '0.15', aim: 'lose', sex: 'f', act: '1.55', pace: 1, phase: '', dates: [] }, STEPS = 9;
+const IN = { stage: 'cycle', step: 0, def: '0.15', aim: 'lose', sex: 'f', act: '1.55', pace: 1, phase: '', dates: [] }, STEPS = 9;
 const iv = id => $(id).value;
 function introWeights() { const ws = Object.keys(S.weights).filter(k => k <= TODAY).sort(); return { cur: num(iv('i-w')) || (ws.length ? S.weights[ws[ws.length - 1]] : 0), goal: num(iv('i-gw')) }; }
 function introMe() { const age = num(iv('i-age')), hIn = num(iv('i-ft')) * 12 + num(iv('i-in')); return age && hIn ? { sex: IN.sex, age, hIn, act: +IN.act } : null; }
-function introPick() { document.querySelectorAll('#intro [data-pick]').forEach(g => g.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String(IN[g.dataset.pick]) === b.dataset.v))); }
+function introPick() { $('i-cyc').hidden = IN.stage === 'post'; $('i-meno').hidden = IN.stage !== 'post'; document.querySelectorAll('#intro [data-pick]').forEach(g => g.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String(IN[g.dataset.pick]) === b.dataset.v))); }
 function introShow(n) {
   IN.step = Math.max(0, Math.min(STEPS - 1, n));
   document.querySelectorAll('#intro .instep').forEach((el, i) => { el.hidden = i !== IN.step; });
@@ -1516,7 +1582,7 @@ function introShow(n) {
 }
 function introOpen() {
   const me = S.plan.me, g = S.plan.goal, c = S.plan.cycle, b = S.plan.bday, ws = Object.keys(S.weights).filter(k => k <= TODAY).sort();
-  IN.aim = S.plan.aim || 'lose'; IN.def = String(S.plan.def || 0.15); IN.sex = me ? me.sex : 'f'; IN.act = me ? String(me.act) : '1.55'; IN.pace = 1; IN.phase = '';
+  IN.aim = S.plan.aim || 'lose'; IN.def = String(S.plan.def || 0.15); IN.sex = me ? me.sex : 'f'; IN.act = me ? String(me.act) : '1.55'; IN.pace = 1; IN.phase = ''; IN.stage = S.plan.meno || 'cycle';
   $('i-age').value = me ? me.age : ''; $('i-ft').value = me ? Math.floor(me.hIn / 12) : ''; $('i-in').value = me ? Math.round(me.hIn % 12) : '';
   $('i-w').value = ws.length ? S.weights[ws[ws.length - 1]] : ''; $('i-gw').value = g ? g.w : ''; $('i-wo').value = S.plan.workout;
   $('i-cstart').value = c ? c.start : ''; $('i-clen').value = c ? c.len : 28; birthFill('i-b');
@@ -1528,7 +1594,7 @@ function introClose(apply) {
     let cycle = S.plan.cycle; const cl = Math.round(num(iv('i-clen'))) || 28;
     if (iv('i-cstart')) cycle = { start: iv('i-cstart'), len: cl, per: cycle ? cycle.per : 5 };
     else if (IN.phase) { const ov = cl - 14, day = IN.phase === 'menstrual' ? 1 : IN.phase === 'follicular' ? 6 : IN.phase === 'ovulatory' ? Math.max(6, ov - 1) : ov + 2; cycle = { start: shift(TODAY, -(day - 1)), len: cl, per: 5 }; }
-    S.plan = planFrom({ ...S.plan, me, cycle, aim: IN.aim, def: IN.def, goal: goal ? { w: goal, date, start: cur || 0, days: S.plan.goal ? S.plan.goal.days : 5 } : S.plan.goal, ...(bi => { const c2 = chartFrom(bi); return c2 ? { birth: bi, bday: bi.date.slice(5), chart: Object.fromEntries(Object.entries(c2).map(([k2, v]) => [k2, v])) } : {}; })(birthFrom('i-b')), workout: tmin(iv('i-wo')) != null ? iv('i-wo') : S.plan.workout, ob: true });
+    S.plan = planFrom({ ...S.plan, me, cycle, meno: IN.stage === 'cycle' ? '' : IN.stage, aim: IN.aim, def: IN.def, goal: goal ? { w: goal, date, start: cur || 0, days: S.plan.goal ? S.plan.goal.days : 5 } : S.plan.goal, ...(bi => { const c2 = chartFrom(bi); return c2 ? { birth: bi, bday: bi.date.slice(5), chart: Object.fromEntries(Object.entries(c2).map(([k2, v]) => [k2, v])) } : {}; })(birthFrom('i-b')), workout: tmin(iv('i-wo')) != null ? iv('i-wo') : S.plan.workout, ob: true });
     if (IN.x) S.targets = { cal: IN.x.cal, p: IN.x.p, c: IN.x.c, f: IN.x.f, fi: IN.x.fi };
     if (num(iv('i-w')) && S.weights[TODAY] == null) { S.weights[TODAY] = Math.round(num(iv('i-w')) * 10) / 10; writeDay(TODAY); }
     tDirty = false; pDirty = false; sparkle(); toast('Your plan is set');

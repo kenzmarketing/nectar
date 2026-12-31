@@ -9,8 +9,10 @@ def sub(old, new, count=1):
 
 # ---- head: installable app tags ----
 h = re.sub(r'<meta name="claude:search"[^>]*>\n', '', h)
-sub('<meta name="viewport" content="width=device-width, initial-scale=1">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+m = re.search(r'<meta name="viewport" content="([^"]*)">', h)
+assert m, 'missing viewport tag'
+vp = m.group(1) if 'viewport-fit' in m.group(1) else m.group(1) + ', viewport-fit=cover'
+h = h.replace(m.group(0), '<meta name="viewport" content="' + vp + '">\n'
     '<meta name="description" content="Nectar, a food diary with meal plans timed around your day.">\n'
     '<link rel="manifest" href="manifest.webmanifest">\n'
     '<meta name="theme-color" content="#D0654F">\n'
@@ -19,7 +21,7 @@ sub('<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="apple-mobile-web-app-status-bar-style" content="default">\n'
     '<meta name="apple-mobile-web-app-title" content="Nectar">\n'
     '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">\n'
-    '<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">')
+    '<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">', 1)
 
 # ---- safe area for the floating nav and toast ----
 sub('nav.tabbar{position:fixed;left:0;right:0;bottom:14px;', 'nav.tabbar{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));')
