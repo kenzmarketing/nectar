@@ -28,7 +28,7 @@ sub('nav.tabbar{position:fixed;left:0;right:0;bottom:14px;', 'nav.tabbar{positio
 sub('#toast{position:fixed;left:16px;right:16px;bottom:104px;', '#toast{position:fixed;left:16px;right:16px;bottom:calc(104px + env(safe-area-inset-bottom));')
 
 # ---- account card on the Plan tab ----
-account = '''<section class="card" id="acctCard">
+account = '''<section data-pg="backup" data-pt="Account and backup" class="card" id="acctCard">
     <h2>Your account</h2>
     <p class="note muted" id="acctLine" style="margin-top:6px"></p>
     <div class="row2" style="gap:10px;margin-top:14px;flex-wrap:wrap">
@@ -40,7 +40,10 @@ account = '''<section class="card" id="acctCard">
     <p class="note muted">A backup is a file with your whole log, foods and plan. Restoring one adds it to this account.</p>
   </section>
   '''
-sub('<section class="card explain">', account + '<section class="card explain">')
+if '<button class="ghost" id="redoIntro"' in h:
+    sub('<button class="ghost" id="redoIntro"', account + '<button class="ghost" id="redoIntro"')
+else:
+    sub('<section class="card explain">', account + '<section class="card explain">')
 
 # ---- sign-in screen ----
 auth = '''<style>
