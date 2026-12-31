@@ -6,6 +6,8 @@ A phone-first food diary. It is a single static page (`index.html`) that install
 
 - `index.html` is the whole app, markup, styles and script.
 - `foods.json` is the searchable food database.
+- `cities.json` is the city list the app looks places up in.
+- `tools/patch.py` converts the Claude artifact version of Nectar into this standalone app.
 - `vendor/supabase.js` is the Supabase client library.
 - `manifest.webmanifest`, `sw.js` and `icons/` make the app installable.
 - `supabase/schema.sql` creates the one table the app uses. Run it once in the Supabase SQL editor.
