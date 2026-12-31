@@ -208,6 +208,17 @@ sub("setPane('build'); $('sheetTitle').textContent = 'Build ' + mealName(meal); 
 # ---- a long food name must not push a Today meal card wider than the screen ----
 sub('.mrow{display:grid;grid-template-columns:48px 1fr;gap:8px;align-items:start}', '.mrow{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;align-items:start}\n.mrow>.meal{min-width:0}')
 
+# ---- clean numbers: daily targets and every meal's plan are multiples of 5 (calories follow, since 4P + 4C + 9F of clean macros is clean) ----
+sub('const r1 = n => Math.round(n * 10) / 10;', 'const r1 = n => Math.round(n * 10) / 10;\nconst r5 = n => Math.round((+n || 0) / 5) * 5;\nconst T5 = t => ({ ...t, cal: r5(t.cal), p: r5(t.p), c: r5(t.c), f: r5(t.f), fi: r5(t.fi) });')
+h, n5 = re.subn(r'S\.targets = ([^;\n]+);', r'S.targets = T5(\1);', h)
+assert n5 == 5, 'expected 5 places that set the daily targets, found %d' % n5
+sub("""  const split = (total, w, ids) => { const sw = ids.reduce((a, id) => a + w[id], 0), out = {}; let used = 0;
+    ids.forEach((id, i) => { const v = Math.max(0, i === ids.length - 1 ? r(total - used) : r(total * w[id] / sw)); out[id] = v; used += v; }); return out; };""",
+    """  /* what is left for the day rounds up to the next 5, then the meals share it in steps of 5, largest leftover first, so every planned number is a multiple of 5 */
+  const split = (total, w, ids) => { const sw = ids.reduce((a, id) => a + w[id], 0), out = {}, U = Math.ceil(Math.max(0, total) / 5 - 1e-9), raw = ids.map(id => sw ? U * w[id] / sw : 0), fl = raw.map(x => Math.floor(x + 1e-9)); let left = U - fl.reduce((a, b) => a + b, 0);
+    raw.map((x, i) => [x - fl[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).forEach(([, i]) => { if (left > 0) { fl[i]++; left--; } }); ids.forEach((id, i) => { out[id] = fl[i] * 5; }); return out; };""")
+sub('fl = Math.min(FLOOR, Math.floor(total / n)), extra', 'fl = Math.min(FLOOR, Math.floor(total / n / 5 + 1e-9) * 5), extra')
+
 # ---- barcode scanner (scan.js, with the reader in vendor/) ----
 sub('</body>', '<script src="scan.js"></script>\n</body>')
 
