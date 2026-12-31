@@ -346,11 +346,12 @@ label.f input,label.f select{border:1px solid var(--line);background:var(--solid
 <div id="meals" style="display:flex;flex-direction:column;gap:12px"></div>
 <p class="note muted" id="planNote" style="margin:-4px 2px 0"></p>
 <section class="card" aria-label="Workout">
-  <div class="row2">
-    <label class="f" style="flex:1">Workout time<input id="w-time" type="time"></label>
-    <label class="check" style="padding-bottom:11px"><input id="w-rest" type="checkbox"> Rest day</label>
+  <div class="wkb">
+    <label class="chipb tbtn"><span>Wake-up</span> <b class="num" id="w-wakeL"></b><input id="w-wake" type="time" aria-label="Wake-up time"></label>
+    <label class="chipb tbtn"><span>Workout</span> <b class="num" id="w-timeL"></b><input id="w-time" type="time" aria-label="Workout time"></label>
+    <label class="chipb tbtn" id="w-restL"><b>Rest day</b><input id="w-rest" type="checkbox" aria-label="Rest day"></label>
   </div>
-  <p class="note muted" id="woNote"></p>
+  <p class="note muted" id="woNote" hidden></p>
 </section>
 <section class="card meal" aria-label="Alcohol">
   <h2>Drinks</h2>
@@ -491,7 +492,11 @@ html.wlight body{font-weight:300}html.wlight .note{font-size:13px}html.wlight .n
 .cyd>summary .eyb{display:block;grid-column:1;margin:0 0 6px}
 .cyd>summary h2{grid-column:1}
 .cyd>summary::after{content:"+";grid-column:2;grid-row:1 / span 2;text-align:center;font-size:20px;line-height:1;color:var(--muted)}
-.cyd[open]>summary::after{content:"\2212"}.csec .note{font-size:15px;line-height:1.55;margin-top:10px}
+.cyd[open]>summary::after{content:"\2212"}
+.wkb{display:flex;flex-wrap:wrap;gap:8px}
+.tbtn{position:relative;display:inline-flex;align-items:center;gap:6px;cursor:pointer;overflow:hidden}
+.tbtn span{color:var(--muted);font-weight:500}.tbtn.hot span{color:inherit}
+.tbtn input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:16px;cursor:pointer}.csec .note{font-size:15px;line-height:1.55;margin-top:10px}
 .whyd{margin-top:6px;font-size:13px;color:var(--muted)}
 .whyd summary{cursor:pointer;font-weight:500;color:var(--ink);list-style:none;display:inline-block}
 .whyd summary::-webkit-details-marker{display:none}
@@ -770,7 +775,7 @@ body.bron nav.tabbar{opacity:.25;transition:opacity .6s}
       <p class="note muted" style="margin-top:6px">Your daily macros are split across however many meals you pick, weighted around your workout.</p>
       <div class="cta" id="nmPick" style="display:flex;gap:8px;margin-top:10px"><button class="chipb" type="button" data-nm="4">4 meals</button><button class="chipb" type="button" data-nm="5">5 meals</button></div>
       <h2 style="margin-top:22px">Your day</h2>
-      <p class="note muted" style="margin-top:6px">Nectar can set each day's wake-up and meal times around that day's workout. An early workout moves your wake-up earlier, and your meals move with it.</p>
+      <p class="note muted" style="margin-top:6px">Nectar can set each day's wake-up and meal times around that day's workout. Set the day's wake-up on Today, since it can change day to day. When you leave it alone, Nectar uses your usual wake-up below, or an hour before an early workout.</p>
       <div class="grid4"><label class="f">Usual wake-up<input id="t-wake" type="time"></label></div>
       <label class="check" style="margin-top:12px"><input id="t-auto" type="checkbox"> Fit my wake-up and meals around my workout</label>
       <h2 style="margin-top:22px">Meal times</h2>
@@ -1115,7 +1120,7 @@ const COMMON = [
 ['Beer',43,0.5,3.6,0,'12 fl oz',356],['Red wine',85,0.1,2.6,0,'5 fl oz',147],['Vodka',231,0,0,0,'1.5 fl oz',42],['Pizza, cheese',266,11.4,33.3,9.7,'1 slice',107]
 ].map(a => ({ n: a[0], l: a[0].toLowerCase(), cal: a[1], p: a[2], c: a[3], f: a[4], fi: FIB[a[0]] || 0, sl: a[5], sg: a[6], common: true }));
 
-const S = { mode: 'loading', loaded: false, slow: false, targets: { ...DEF }, days: {}, weights: {}, wo: {}, locks: {}, breath: {}, plan: JSON.parse(JSON.stringify(DEFPLAN)), setLoaded: false, view: 'today', foods: [], sel: TODAY, ai: null, aiBusy: false, wasHit: null,
+const S = { mode: 'loading', loaded: false, slow: false, targets: { ...DEF }, days: {}, weights: {}, wo: {}, wk: {}, locks: {}, breath: {}, plan: JSON.parse(JSON.stringify(DEFPLAN)), setLoaded: false, view: 'today', foods: [], sel: TODAY, ai: null, aiBusy: false, wasHit: null,
   sheet: null, calTouched: false, est: false, busy: false };
 let daysCol = null, foodsCol = null, mantrasCol = null, settingsRef = null, sample = null, DB = [], dbState = 'idle', R = [];
 const queue = {};
@@ -1133,7 +1138,7 @@ const mealName = id => (MEALS.find(m => m[0] === id) || [0, 'Meal'])[1];
 
 function writeDay(k) {
   if (S.mode !== 'cloud') return;
-  const doc = { date: k, items: itemsOf(k).map(x => ({ ...x })) }; if (S.weights[k] != null) doc.weight = S.weights[k]; if (S.wo[k] !== undefined) doc.wo = S.wo[k]; if (S.locks[k] && Object.keys(S.locks[k]).length) doc.locks = S.locks[k]; if (S.breath[k]) doc.br = S.breath[k];
+  const doc = { date: k, items: itemsOf(k).map(x => ({ ...x })) }; if (S.weights[k] != null) doc.weight = S.weights[k]; if (S.wo[k] !== undefined) doc.wo = S.wo[k]; if (S.wk[k]) doc.wk = S.wk[k]; if (S.locks[k] && Object.keys(S.locks[k]).length) doc.locks = S.locks[k]; if (S.breath[k]) doc.br = S.breath[k];
   enqueue('d' + k, () => daysCol.doc(k).set(doc));
 }
 function setDay(k, items) { S.days[k] = items; render(); writeDay(k); }
@@ -1147,9 +1152,9 @@ const woOf = k => S.wo[k] === undefined ? S.plan.workout : S.wo[k];
 /* Wake-up and meal times for one day. With the auto switch on they are built around that day's workout: a meal about 90 minutes before, one about 90 minutes after, the rest spread through the day, and an earlier wake-up when the workout is early. Rest days and the switch being off use the saved times. */
 const hhmm = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
 function dayTimes(k) {
-  const base = S.plan.times, w0 = tmin(S.plan.wake) ?? 390, wo = woOf(k), wt = wo === 'rest' ? null : tmin(wo);
-  if (S.plan.auto === false || wt == null) return { wake: hhmm(w0), times: base, auto: false, fasted: false };
-  const ids = MEALS.map(m => m[0]), n = ids.length, wake = Math.max(180, Math.min(w0, wt - 60)), first = wake + 30, lastBase = Math.max(0, ...ids.map(id => tmin(base[id]) ?? 0));
+  const base = S.plan.times, own = tmin(S.wk[k]), w0 = own ?? tmin(S.plan.wake) ?? 390, wo = woOf(k), wt = wo === 'rest' ? null : tmin(wo);
+  if (S.plan.auto === false || wt == null) return { wake: hhmm(w0), times: base, auto: false, fasted: false, own: own != null };
+  const ids = MEALS.map(m => m[0]), n = ids.length, wake = own != null ? w0 : Math.max(180, Math.min(w0, wt - 60)), first = wake + 30, lastBase = Math.max(0, ...ids.map(id => tmin(base[id]) ?? 0));
   let ts = [], fasted = false;
   if (wt - wake < 150) { fasted = true; const post = wt + 75, end = Math.min(1380, Math.max(lastBase, post + (n - 1) * 180)); for (let i = 0; i < n; i++) ts.push(post + (end - post) * i / (n - 1)); }
   else { const pre = wt - 90, post = Math.min(1410, wt + 90), other = n - 2; let end = Math.max(lastBase, post);
@@ -1161,7 +1166,7 @@ function dayTimes(k) {
     ts.push(pre, post); for (let j = 1; j <= a; j++) ts.push(post + (end - post) * j / a); }
   ts = ts.map(x => Math.round(x / 5) * 5); for (let i = 1; i < ts.length; i++) if (ts[i] <= ts[i - 1]) ts[i] = ts[i - 1] + 5;
   const times = { ...base }; ids.forEach((id, i) => { times[id] = hhmm(Math.min(1435, ts[i])); });
-  return { wake: hhmm(wake), times, auto: true, fasted };
+  return { wake: hhmm(wake), times, auto: true, fasted, own: own != null };
 }
 function planFor(k) {
   const T = targetsFor(k), DT = dayTimes(k).times, order = MEALS.map(m => m[0]).sort((a, b) => (tmin(DT[a]) ?? 0) - (tmin(DT[b]) ?? 0));
@@ -1196,6 +1201,7 @@ function planFor(k) {
 function setLock(k, id) { const cur = { ...(S.locks[k] || {}) }; if (cur[id]) delete cur[id]; else { const pl = planFor(k).meals[id].plan; cur[id] = { p: pl.p, c: pl.c, f: pl.f }; }
   S.locks[k] = cur; render(); writeDay(k); if (cur[id]) sparkle(); toast(mealName(id) + (cur[id] ? ' locked in' : ' unlocked')); }
 function setWo(k, v) { S.wo[k] = v; render(); writeDay(k); }
+function setWake(k, v) { if (tmin(v) == null) delete S.wk[k]; else S.wk[k] = v; render(); writeDay(k); }
 
 function addItem(it) { setDay(S.sel, [...itemsOf(S.sel).map(x => ({ ...x })), { ...it, id: newId() }]); overToast(it.meal, 'Added to ' + mealName(it.meal).toLowerCase()); }
 function overToast(meal, okMsg) { const m = planFor(S.sel).meals[meal]; if (!m) { toast(okMsg); return; } const d = sum(itemsOf(S.sel).filter(x => x.meal === meal)).cal - m.plan.cal; if (d > 10) toast(mealName(meal) + ' is now ' + r(d) + ' cal over its plan', true); else toast(okMsg); }
@@ -1254,9 +1260,10 @@ function render() {
   $('alcAdd').disabled = !ok; $('alc-mode').value = S.plan.alc; $('alc-mode').disabled = !ok;
   const wo = woOf(S.sel);
   if (document.activeElement !== $('w-time')) $('w-time').value = wo === 'rest' ? S.plan.workout : wo;
-  $('w-time').disabled = wo === 'rest' || !ok; $('w-rest').checked = wo === 'rest'; $('w-rest').disabled = !ok;
+  $('w-time').disabled = !ok; $('w-rest').checked = wo === 'rest'; $('w-rest').disabled = !ok; $('w-restL').classList.toggle('hot', wo === 'rest'); $('w-timeL').textContent = wo === 'rest' ? 'set a time' : clock(wo);
+  if (document.activeElement !== $('w-wake')) $('w-wake').value = dayTimes(S.sel).wake; $('w-wake').disabled = !ok; $('w-wakeL').textContent = clock(dayTimes(S.sel).wake);
   $('woNote').textContent = P.rest ? 'Rest day. Carbs and fat are spread evenly across your meals.' : 'More carbs go to ' + [P.pre, P.post].filter(Boolean).map(x => mealName(x).toLowerCase()).join(' and ') + ', the meal' + (P.pre && P.post ? 's' : '') + ' around your workout. Every meal keeps at least 10 g of fat.';
-  { const dt = dayTimes(S.sel); if (dt.auto) $('woNote').textContent += ' Wake up by ' + clock(dt.wake) + (dt.fasted ? ' and train before your first meal.' : '.') + ' Meals today are at ' + P.order.map(id => clock(dt.times[id])).join(', ') + ', set around your workout.'; }
+  { const dt = dayTimes(S.sel); if (dt.auto) $('woNote').textContent += (dt.own ? ' You are up at ' : ' Wake up by ') + clock(dt.wake) + (dt.fasted ? ' and train before your first meal.' : '.') + ' Meals today are at ' + P.order.map(id => clock(dt.times[id])).join(', ') + ', set around your workout.'; }
   renderCoach(T, s, P, ok); renderGoal(); renderPhasePick(); renderCosmic(); if (S.view === 'breathe' && !BR.on) renderBreathe(); maybeIntro(); if (!pDirty) fillPlanForms();
   $('fab').disabled = !ok;
 
@@ -1433,7 +1440,7 @@ function goalHTML() {
       + (tr == null ? 'Log a few weigh-ins to see your pace.' : tr <= 0.05 ? 'Your recent weigh-ins are flat or moving the other way, so you are behind pace.' : 'Your recent weigh-ins are moving ' + tr.toFixed(1) + ' lb a week, so you are ' + (tr >= need * 0.9 ? 'on pace.' : 'behind pace.'))
       + (o.latest && need > o.latest * (dir === 'lose' ? 0.01 : 0.005) + 0.05 ? ' That is faster than the advised limit of about ' + (o.latest * (dir === 'lose' ? 0.01 : 0.005)).toFixed(1) + ' lb a week. A steady pace would finish around ' + md(recDate(o.latest, g.w, dir === 'lose' ? 0.005 : 0.0025)) + '. You can pick it on the Plan tab.' : ''); }
   else pace = 'Add a date on the Plan tab to see the weekly pace you need.';
-  return '<h2>Goal <em>progress</em></h2><div class="gbig num">' + (o.left != null ? (o.done ? 'Reached' : o.left.toFixed(1) + ' lb to go') : esc(g.w) + ' lb') + '<small>goal ' + esc(g.w) + ' lb' + (g.date ? ' by ' + md(g.date) : '') + '</small></div>'
+  return '<h2>Goal <em>progress</em></h2><div class="gbig num">' + (o.left != null ? (o.done ? 'Reached' : o.left.toFixed(1) + ' lb to go') : esc(g.w) + ' lb') + '<small>goal ' + esc(g.w) + ' lb' + (g.date ? ' by ' + md(g.date) : '') + '</small></div>' + (g.date ? '<p class="note num" style="margin-top:8px;font-weight:500">Goal date ' + fromKey(g.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) + (o.daysLeft > 0 ? ', ' + o.daysLeft + ' day' + (o.daysLeft === 1 ? '' : 's') + ' to go' : '') + '</p>' : '')
     + '<div class="goalbar"><i style="width:' + ((o.pct || 0) * 100).toFixed(0) + '%"></i></div><div class="gnums num"><span>' + (o.start != null ? 'Start ' + esc(o.start) : 'No weigh-in yet') + '</span><span>' + (o.latest != null ? 'Now ' + esc(o.latest) : '') + '</span><span>Goal ' + esc(g.w) + '</span></div>'
     + '<p class="note" style="margin-top:12px">' + pace + '</p><p class="note muted num" style="margin-top:12px;font-weight:500">This week, ' + o.hit + ' of ' + g.days + ' on-target days</p><div class="dots">' + o.marks.map(m => '<i' + (m ? ' class="on"' : '') + '></i>').join('') + '</div>';
 }
@@ -1907,7 +1914,7 @@ function introOpen() {
 }
 function introClose(apply) {
   if (apply && canWrite()) {
-    const { cur, goal } = introWeights(), me = introMe() || S.plan.me, date = IN.dates[IN.pace] || (S.plan.goal ? S.plan.goal.date : '');
+    const { cur, goal } = introWeights(), me = introMe() || S.plan.me, date = (S.plan.goal && S.plan.goal.date > TODAY ? S.plan.goal.date : '') || IN.dates[IN.pace] || (S.plan.goal ? S.plan.goal.date : ''); /* a goal date that is already set and still ahead is kept. Change it on the Plan tab. */
     let cycle = S.plan.cycle; const cl = Math.round(num(iv('i-clen'))) || 28;
     if (iv('i-cstart')) cycle = { start: iv('i-cstart'), len: cl, per: cycle ? cycle.per : 5 };
     else if (IN.phase) { const ov = cl - 14, day = IN.phase === 'menstrual' ? 1 : IN.phase === 'follicular' ? 6 : IN.phase === 'ovulatory' ? Math.max(6, ov - 1) : ov + 2; cycle = { start: shift(TODAY, -(day - 1)), len: cl, per: 5 }; }
@@ -2410,6 +2417,7 @@ $('strip').addEventListener('click', e => { const b = e.target.closest('[data-da
 document.querySelector('nav.tabbar').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) { if (b.dataset.view === 'plan') { planPg = ''; renderPlanNav(); } if (b.dataset.view === 'breathe' && !BR.on) BR.page = 'home'; setView(b.dataset.view); scrollTo(0, 0); } });
 $('w-time').addEventListener('change', e => { const v = e.target.value; if (!canWrite() || tmin(v) == null) return; S.plan.workout = v; setWo(S.sel, v); if (S.mode !== 'cloud' || S.setLoaded) saveSettings(); });
 $('w-rest').addEventListener('change', e => { if (!canWrite()) return; setWo(S.sel, e.target.checked ? 'rest' : S.plan.workout); });
+$('w-wake').addEventListener('change', e => { if (!canWrite()) return; setWake(S.sel, e.target.value); });
 $('alc-type').innerHTML = DRINKS.map((d, i) => '<option value="' + i + '">' + d[0] + ', ' + d[2] + ', ' + d[1] + ' cal</option>').join('');
 $('alcAdd').addEventListener('click', () => {
   if (!canWrite()) return; const d = DRINKS[+$('alc-type').value]; if (!d) return;
@@ -2450,13 +2458,13 @@ const putDoc = (col, id, data) => sbWrite(() => sb.from('docs').upsert({ user_id
 const dropDoc = (col, id) => sbWrite(() => sb.from('docs').delete().eq('col', col).eq('id', id));
 const sortFoods = () => { S.foods.sort((x, y) => String(x.name).localeCompare(String(y.name))); if (S.sheet && S.sheet.pane === 'search') renderResults(); };
 function applyDocs(rows) {
-  const days = {}, weights = {}, wo = {}, locks = {}, breath = {}, foods = []; let set = null;
+  const days = {}, weights = {}, wo = {}, wk = {}, locks = {}, breath = {}, foods = []; let set = null;
   rows.forEach(row => { const x = row.data || {};
     if (row.col === 'settings') set = x;
     else if (row.col === 'foods') { if (x.name) foods.push({ ...x, _id: row.id }); }
-    else if (row.col === 'days') { days[row.id] = Array.isArray(x.items) ? x.items.map(i => ({ ...i })) : []; if (typeof x.weight === 'number') weights[row.id] = x.weight; if (typeof x.wo === 'string') wo[row.id] = x.wo; if (typeof x.br === 'number') breath[row.id] = x.br; if (x.locks && typeof x.locks === 'object') locks[row.id] = JSON.parse(JSON.stringify(x.locks)); } });
+    else if (row.col === 'days') { days[row.id] = Array.isArray(x.items) ? x.items.map(i => ({ ...i })) : []; if (typeof x.weight === 'number') weights[row.id] = x.weight; if (typeof x.wo === 'string') wo[row.id] = x.wo; if (typeof x.wk === 'string') wk[row.id] = x.wk; if (typeof x.br === 'number') breath[row.id] = x.br; if (x.locks && typeof x.locks === 'object') locks[row.id] = JSON.parse(JSON.stringify(x.locks)); } });
   if (set) { S.targets = { cal: num(set.cal) || DEF.cal, p: num(set.p), c: num(set.c), f: num(set.f), fi: num(set.fi) || DEF.fi }; S.plan = planFrom(set.plan || {}); }
-  S.days = days; S.weights = weights; S.wo = wo; S.locks = locks; S.breath = breath; S.foods = foods; sortFoods();
+  S.days = days; S.weights = weights; S.wo = wo; S.wk = wk; S.locks = locks; S.breath = breath; S.foods = foods; sortFoods();
 }
 async function pull() {
   if (pulling || !uidNow) return false; pulling = true; const seq = writeSeq;

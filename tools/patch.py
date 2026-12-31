@@ -107,13 +107,13 @@ const putDoc = (col, id, data) => sbWrite(() => sb.from('docs').upsert({ user_id
 const dropDoc = (col, id) => sbWrite(() => sb.from('docs').delete().eq('col', col).eq('id', id));
 const sortFoods = () => { S.foods.sort((x, y) => String(x.name).localeCompare(String(y.name))); if (S.sheet && S.sheet.pane === 'search') renderResults(); };
 function applyDocs(rows) {
-  const days = {}, weights = {}, wo = {}, locks = {}, breath = {}, foods = []; let set = null;
+  const days = {}, weights = {}, wo = {}, wk = {}, locks = {}, breath = {}, foods = []; let set = null;
   rows.forEach(row => { const x = row.data || {};
     if (row.col === 'settings') set = x;
     else if (row.col === 'foods') { if (x.name) foods.push({ ...x, _id: row.id }); }
-    else if (row.col === 'days') { days[row.id] = Array.isArray(x.items) ? x.items.map(i => ({ ...i })) : []; if (typeof x.weight === 'number') weights[row.id] = x.weight; if (typeof x.wo === 'string') wo[row.id] = x.wo; if (typeof x.br === 'number') breath[row.id] = x.br; if (x.locks && typeof x.locks === 'object') locks[row.id] = JSON.parse(JSON.stringify(x.locks)); } });
+    else if (row.col === 'days') { days[row.id] = Array.isArray(x.items) ? x.items.map(i => ({ ...i })) : []; if (typeof x.weight === 'number') weights[row.id] = x.weight; if (typeof x.wo === 'string') wo[row.id] = x.wo; if (typeof x.wk === 'string') wk[row.id] = x.wk; if (typeof x.br === 'number') breath[row.id] = x.br; if (x.locks && typeof x.locks === 'object') locks[row.id] = JSON.parse(JSON.stringify(x.locks)); } });
   if (set) { S.targets = { cal: num(set.cal) || DEF.cal, p: num(set.p), c: num(set.c), f: num(set.f), fi: num(set.fi) || DEF.fi }; S.plan = planFrom(set.plan || {}); }
-  S.days = days; S.weights = weights; S.wo = wo; S.locks = locks; S.breath = breath; S.foods = foods; sortFoods();
+  S.days = days; S.weights = weights; S.wo = wo; S.wk = wk; S.locks = locks; S.breath = breath; S.foods = foods; sortFoods();
 }
 async function pull() {
   if (pulling || !uidNow) return false; pulling = true; const seq = writeSeq;
