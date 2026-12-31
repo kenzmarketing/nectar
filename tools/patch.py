@@ -184,6 +184,30 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') addEventList
 
 '''
 h = h[:a] + storage + h[b:]
+
+# ---- add-food sheet: room between the picked ingredients, the button and the notes ----
+sub('.basket{display:flex;flex-wrap:wrap;gap:6px}', '#results{display:flex;flex-direction:column;gap:12px}\n.basket{display:flex;flex-wrap:wrap;gap:8px}')
+
+# ---- meal builder totals: one bar per number, with how much is left ----
+sub('<div class="preview num" id="b-totals"></div>', '<div class="btot num" id="b-totals"></div>')
+sub("""  $('b-totals').innerHTML = [['cal', 'Calories', ''], ['p', 'Protein', ' g'], ['c', 'Carbs', ' g'], ['f', 'Fat', ' g']].map(x => '<div><b>' + r(tt[x[0]]) + '</b><span>' + x[1] + '<br>of ' + r(t[x[0]]) + x[2] + '</span></div>').join('');""",
+    """  $('b-totals').innerHTML = [['cal', 'Calories', ' cal', 'accent'], ['p', 'Protein', ' g', 'protein'], ['c', 'Carbs', ' g', 'carbs'], ['f', 'Fat', ' g', 'fat']].map(x => { const have = r(tt[x[0]]), goal = r(t[x[0]]), left = goal - have, pct = goal ? Math.min(100, have / goal * 100) : have ? 100 : 0;
+    return '<div class="bt' + (left < 0 ? ' over' : left === 0 && goal ? ' hit' : '') + '"><div class="bth"><span class="btn">' + x[1] + '<small>' + have + ' of ' + goal + (x[0] === 'cal' ? '' : x[2]) + '</small></span><span class="btv">' + (left > 0 ? '<b>' + left + x[2] + '</b> left' : left < 0 ? '<b>' + -left + x[2] + '</b> over' : '<b>On target</b>') + '</span></div><div class="btbar" role="img" aria-label="' + x[1] + ', ' + have + ' of ' + goal + '"><i style="width:' + pct.toFixed(0) + '%;background:var(--' + x[3] + ')"></i></div></div>'; }).join('');""")
+sub('.preview b{display:block;font:600 22px var(--body)}', '.preview b{display:block;font:600 22px var(--body)}\n'
+    '.btot{background:var(--bg);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:14px}\n'
+    '.bt .bth{display:flex;justify-content:space-between;align-items:baseline;gap:10px}\n'
+    '.bt .btn{font-size:15px;font-weight:600}.bt .btn small{font-size:12px;font-weight:400;color:var(--muted);margin-left:7px}\n'
+    '.bt .btv{font-size:13px;color:var(--muted);white-space:nowrap}.bt .btv b{font:600 17px var(--body);color:var(--ink)}\n'
+    '.bt .btbar{height:12px;border-radius:999px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden;margin-top:7px}\n'
+    '.bt .btbar i{display:block;height:100%;min-width:0;border-radius:999px}\n'
+    '.bt.over .btbar i{background:var(--over)!important}.bt.over .btv,.bt.over .btv b{color:var(--over)}.bt.hit .btv b{color:var(--gold)}')
+
+# ---- Build it opens straight on the ingredient search. The empty builder screen only repeated the meal page. ----
+sub("setPane('build'); $('sheetTitle').textContent = 'Build ' + mealName(meal); }", "setPane(S.sheet.basket.length ? 'build' : 'search'); $('sheetTitle').textContent = 'Build ' + mealName(meal); }")
+
+# ---- barcode scanner (scan.js, with the reader in vendor/) ----
+sub('</body>', '<script src="scan.js"></script>\n</body>')
+
 assert 'claude.use' not in h, 'leftover claude.use'
 open(out, 'w', encoding='utf-8').write(h)
 print('ok', len(h))

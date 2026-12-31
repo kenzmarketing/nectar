@@ -9,6 +9,7 @@ A phone-first food diary. It is a single static page (`index.html`) that install
 - `cities.json` is the city list the app looks places up in.
 - `tools/patch.py` converts the Claude artifact version of Nectar into this standalone app.
 - `vendor/supabase.js` is the Supabase client library.
+- `scan.js` is the barcode scanner. It reads a barcode with the camera, looks the product up in Open Food Facts, and passes it to the app's add-food screens. Its reader is `vendor/barcode-detector.js` with `vendor/zxing_reader.wasm` (barcode-detector 3.2.6, zxing-wasm 3.1.9, MIT).
 - `manifest.webmanifest`, `sw.js` and `icons/` make the app installable.
 - `supabase/schema.sql` creates the one table the app uses. Run it once in the Supabase SQL editor.
 

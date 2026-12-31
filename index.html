@@ -946,8 +946,16 @@ nav.tabbar #fab:disabled{opacity:.5;animation:none}
 #a-name{font:var(--dw,400) 22px/1.1 var(--display);margin:0;overflow-wrap:anywhere}
 .preview{background:var(--bg);border-radius:12px;padding:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:6px;text-align:center}
 .preview b{display:block;font:600 22px var(--body)}
+.btot{background:var(--bg);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.bt .bth{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.bt .btn{font-size:15px;font-weight:600}.bt .btn small{font-size:12px;font-weight:400;color:var(--muted);margin-left:7px}
+.bt .btv{font-size:13px;color:var(--muted);white-space:nowrap}.bt .btv b{font:600 17px var(--body);color:var(--ink)}
+.bt .btbar{height:12px;border-radius:999px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden;margin-top:7px}
+.bt .btbar i{display:block;height:100%;min-width:0;border-radius:999px}
+.bt.over .btbar i{background:var(--over)!important}.bt.over .btv,.bt.over .btv b{color:var(--over)}.bt.hit .btv b{color:var(--gold)}
 .preview span{font-size:13px;color:var(--muted);font-weight:500}
-.basket{display:flex;flex-wrap:wrap;gap:6px}
+#results{display:flex;flex-direction:column;gap:12px}
+.basket{display:flex;flex-wrap:wrap;gap:8px}
 .basket .pill{border:0;font-size:13px;padding:6px 12px;white-space:normal;text-align:left}
 .blist{list-style:none;margin:0;padding:0}
 .blist li{display:grid;grid-template-columns:1fr 92px auto auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
@@ -1027,7 +1035,7 @@ nav.tabbar #fab:disabled{opacity:.5;animation:none}
     <div class="pane" id="paneBuild" hidden>
       <p class="note muted num" id="b-target" style="margin:0;font-weight:500;color:var(--ink)"></p>
       <ul class="blist" id="b-rows"></ul>
-      <div class="preview num" id="b-totals"></div>
+      <div class="btot num" id="b-totals"></div>
       <p class="note muted" id="b-note" style="margin:0"></p>
       <div class="actions">
         <button class="ghost" id="b-more" type="button">Add ingredient</button>
@@ -2195,7 +2203,8 @@ const bLine = b => macroLine(bMac(b)) + (b.o.common && b.g ? ', about ' + r1(b.g
 function buildTotals() {
   const B = S.sheet.basket, t = mealTarget(), tt = { p: 0, c: 0, f: 0, cal: 0 };
   B.forEach(b => { const m = bMac(b); tt.cal += m.cal; tt.p += m.p; tt.c += m.c; tt.f += m.f; });
-  $('b-totals').innerHTML = [['cal', 'Calories', ''], ['p', 'Protein', ' g'], ['c', 'Carbs', ' g'], ['f', 'Fat', ' g']].map(x => '<div><b>' + r(tt[x[0]]) + '</b><span>' + x[1] + '<br>of ' + r(t[x[0]]) + x[2] + '</span></div>').join('');
+  $('b-totals').innerHTML = [['cal', 'Calories', ' cal', 'accent'], ['p', 'Protein', ' g', 'protein'], ['c', 'Carbs', ' g', 'carbs'], ['f', 'Fat', ' g', 'fat']].map(x => { const have = r(tt[x[0]]), goal = r(t[x[0]]), left = goal - have, pct = goal ? Math.min(100, have / goal * 100) : have ? 100 : 0;
+    return '<div class="bt' + (left < 0 ? ' over' : left === 0 && goal ? ' hit' : '') + '"><div class="bth"><span class="btn">' + x[1] + '<small>' + have + ' of ' + goal + (x[0] === 'cal' ? '' : x[2]) + '</small></span><span class="btv">' + (left > 0 ? '<b>' + left + x[2] + '</b> left' : left < 0 ? '<b>' + -left + x[2] + '</b> over' : '<b>On target</b>') + '</span></div><div class="btbar" role="img" aria-label="' + x[1] + ', ' + have + ' of ' + goal + '"><i style="width:' + pct.toFixed(0) + '%;background:var(--' + x[3] + ')"></i></div></div>'; }).join('');
   const off = [['p', 'Protein'], ['c', 'Carbs'], ['f', 'Fat']].map(x => [x[1], tt[x[0]] - t[x[0]], t[x[0]]]).filter(x => Math.abs(x[1]) > Math.max(3, x[2] * 0.15));
   const note = $('b-note');
   $('b-recal').hidden = !B.length; $('b-add').hidden = !B.length;
@@ -2269,7 +2278,7 @@ function fillForm(f) {
 /* ---------- meal page: every item of one meal, editable in one place ---------- */
 const gramsOf = it => { const m = /^([\d.]+)\s*g\b/.exec(it.amt || ''); return m && (it.qty == null || it.qty === 1) ? parseFloat(m[1]) : null; };
 function buildMeal(meal) { const d = null; openSheet(meal); if (!S.sheet) return; meal = S.sheet.meal;
-  S.sheet.build = true; S.sheet.basket = d ? d.B : []; S.sheet.solved = !!d; S.sheet.changed = false; document.querySelectorAll('#modeChips button').forEach(z => z.setAttribute('aria-pressed', z.dataset.mode === 'build')); setPane('build'); $('sheetTitle').textContent = 'Build ' + mealName(meal); }
+  S.sheet.build = true; S.sheet.basket = d ? d.B : []; S.sheet.solved = !!d; S.sheet.changed = false; document.querySelectorAll('#modeChips button').forEach(z => z.setAttribute('aria-pressed', z.dataset.mode === 'build')); setPane(S.sheet.basket.length ? 'build' : 'search'); $('sheetTitle').textContent = 'Build ' + mealName(meal); }
 function openMeal(id) { S.mp = id; document.body.classList.add('mpopen'); renderMealPg(); $('mealPg').scrollTop = 0; }
 function closeMeal() { S.mp = null; document.body.classList.remove('mpopen'); }
 function renderMealPg() {
@@ -2553,5 +2562,6 @@ const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ sel: S.sel, view: S.view, sheet: S.sheet ? { meal: S.sheet.meal, editId: S.sheet.editId, pane: S.sheet.pane } : null, calTouched: S.calTouched, est: S.est, fields: S.sheet ? Object.fromEntries(formIds.map(id => [id, $(id).value])) : null }));
 if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 </script>
+<script src="scan.js"></script>
 </body>
 </html>
