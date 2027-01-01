@@ -1064,6 +1064,13 @@ nav.tabbar #fab:disabled{opacity:.5;animation:none}
         <label class="f">Calories per serving<input id="f-cal" type="number" inputmode="decimal" min="0" step="any"></label>
         <label class="f">Fiber (g)<input id="f-fi" type="number" inputmode="decimal" min="0" step="any" placeholder="Optional"></label>
       </div>
+      <div id="sgRow">
+        <div class="grid2" style="grid-template-columns:1fr 1fr">
+          <label class="f">Serving size<input id="f-sl" type="text" autocomplete="off" maxlength="30" placeholder="Like 2/3 cup"></label>
+          <label class="f">Serving weight (g)<input id="f-sg" type="number" inputmode="decimal" min="0" step="any" placeholder="Optional"></label>
+        </div>
+        <p class="note muted" style="margin:8px 0 0">With a serving weight, a saved food can be measured in grams and used in Build a meal.</p>
+      </div>
       <label class="check" id="saveRow"><input id="f-save" type="checkbox"> Save this food so it shows up in search</label>
       <div class="actions">
         <button class="ghost" id="f-back" type="button">Back</button>
@@ -2172,7 +2179,7 @@ function renderResults() {
     return '<li><button class="pick" type="button" data-i="' + i + '"><span class="t">' + esc(title) + (tag ? '<span class="tag">' + tag + '</span>' : '') + '</span><span class="m num">' + esc(sub) + '</span></button>' + (rm ? '<button class="rm" type="button" data-rm="' + i + '" aria-label="Delete saved food ' + esc(title) + '">&#10005;</button>' : '') + '</li>'; };
   const itemSub = it => { const t = tot(it); return (it.amt ? it.amt + ', ' : it.qty !== 1 && it.qty != null ? it.qty + ' servings, ' : '') + macroLine(t); };
   const rec = recents().filter(it => !q || hit(String(it.name).toLowerCase())).slice(0, q ? 3 : 8);
-  const saved = S.foods.filter(f => !q || hit(String(f.name).toLowerCase())).slice(0, q ? 5 : 30);
+  const saved = S.foods.filter(f => q ? !(f.sg > 0) && hit(String(f.name).toLowerCase()) : true).slice(0, q ? 5 : 30);
   const recRows = rec.map(it => row({ kind: 'recent', it }, it.name, itemSub(it), q ? 'recent' : '')).join('');
   const savedRows = saved.map(f => row({ kind: 'saved', f }, f.name, 'per serving, ' + macroLine(f), q ? 'saved' : '', true)).join('');
   if (!q) {
@@ -2279,14 +2286,14 @@ function setPane(p) {
   if (p === 'build') { if (!S.sheet.solved || S.sheet.changed) solve(); S.sheet.changed = false; renderBuild(); }
   const editing = !!S.sheet.editId;
   $('sheetTitle').textContent = editing ? 'Edit food' : 'Add food';
-  $('removeBtn').hidden = !editing; $('f-back').hidden = editing; $('saveRow').style.display = editing ? 'none' : 'flex';
+  $('removeBtn').hidden = !editing; $('f-back').hidden = editing; $('saveRow').style.display = editing ? 'none' : 'flex'; $('sgRow').style.display = editing ? 'none' : '';
   if (p === 'search') renderResults();
   $('sheet').scrollTop = 0;
 }
 function fillForm(f) {
   $('f-name').value = f.name || ''; $('f-qty').value = f.qty == null ? 1 : f.qty;
   $('f-p').value = f.p ?? ''; $('f-c').value = f.c ?? ''; $('f-f').value = f.f ?? ''; $('f-fi').value = f.fi || ''; $('f-cal').value = f.cal ?? '';
-  S.calTouched = f.cal != null && f.cal !== ''; S.est = !!f.est; $('f-save').checked = false;
+  S.calTouched = f.cal != null && f.cal !== ''; S.est = !!f.est; $('f-save').checked = false; $('f-sg').value = f.sg || ''; $('f-sl').value = f.sl || '';
 }
 /* ---------- meal page: every item of one meal, editable in one place ---------- */
 const gramsOf = it => { const m = /^([\d.]+)\s*g\b/.exec(it.amt || ''); return m && (it.qty == null || it.qty === 1) ? parseFloat(m[1]) : null; };
@@ -2380,7 +2387,7 @@ $('entryForm').addEventListener('submit', e => {
   const fi = num($('f-fi').value);
   const base = { name, qty, p, c, f, fi, cal, meal: S.sheet.meal }; if (S.est) base.est = true;
   if (S.sheet.editId) setDay(S.sel, itemsOf(S.sel).map(it => it.id === S.sheet.editId ? { ...it, ...base } : { ...it }));
-  else { addItem(base); if ($('f-save').checked) saveFood({ name, p, c, f, fi, cal }); }
+  else { addItem(base); if ($('f-save').checked) saveFood({ name, p, c, f, fi, cal, ...(num($('f-sg').value) > 0 ? { sg: num($('f-sg').value), sl: $('f-sl').value.trim().slice(0, 30) || '1 serving' } : {}) }); }
   closeSheet();
 });
 $('removeBtn').addEventListener('click', () => { if (!S.sheet || !canWrite()) return; setDay(S.sel, itemsOf(S.sel).filter(it => it.id !== S.sheet.editId).map(x => ({ ...x }))); closeSheet(); });
@@ -2480,7 +2487,7 @@ let uidNow = null, userEmail = '', pendingWrites = 0, writeSeq = 0, pulling = fa
 async function sbWrite(fn) { pendingWrites++; writeSeq++; try { const { error } = await fn(); if (error) throw error; } finally { pendingWrites--; } }
 const putDoc = (col, id, data) => sbWrite(() => sb.from('docs').upsert({ user_id: uidNow, col, id, data, updated_at: new Date().toISOString() }));
 const dropDoc = (col, id) => sbWrite(() => sb.from('docs').delete().eq('col', col).eq('id', id));
-const sortFoods = () => { S.foods.sort((x, y) => String(x.name).localeCompare(String(y.name))); if (S.sheet && S.sheet.pane === 'search') renderResults(); };
+const sortFoods = () => { S.foods.sort((x, y) => String(x.name).localeCompare(String(y.name))); if (window.NectarMine) window.NectarMine.sync(); if (S.sheet && S.sheet.pane === 'search') renderResults(); };
 function applyDocs(rows) {
   const days = {}, weights = {}, wo = {}, wk = {}, mt = {}, locks = {}, breath = {}, foods = []; let set = null;
   rows.forEach(row => { const x = row.data || {};
@@ -2580,5 +2587,6 @@ if (hot && hot.snapshot) hot.snapshot(() => ({ sel: S.sel, view: S.view, sheet: 
 if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 </script>
 <script src="scan.js"></script>
+<script src="myfoods.js"></script>
 </body>
 </html>

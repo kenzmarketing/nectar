@@ -105,7 +105,7 @@ let uidNow = null, userEmail = '', pendingWrites = 0, writeSeq = 0, pulling = fa
 async function sbWrite(fn) { pendingWrites++; writeSeq++; try { const { error } = await fn(); if (error) throw error; } finally { pendingWrites--; } }
 const putDoc = (col, id, data) => sbWrite(() => sb.from('docs').upsert({ user_id: uidNow, col, id, data, updated_at: new Date().toISOString() }));
 const dropDoc = (col, id) => sbWrite(() => sb.from('docs').delete().eq('col', col).eq('id', id));
-const sortFoods = () => { S.foods.sort((x, y) => String(x.name).localeCompare(String(y.name))); if (S.sheet && S.sheet.pane === 'search') renderResults(); };
+const sortFoods = () => { S.foods.sort((x, y) => String(x.name).localeCompare(String(y.name))); if (window.NectarMine) window.NectarMine.sync(); if (S.sheet && S.sheet.pane === 'search') renderResults(); };
 function applyDocs(rows) {
   const days = {}, weights = {}, wo = {}, wk = {}, mt = {}, locks = {}, breath = {}, foods = []; let set = null;
   rows.forEach(row => { const x = row.data || {};
@@ -252,6 +252,23 @@ sub("dc > 10 ? 'Over this meal\\'s plan by '", "dc > 10 && !near(sum(list), pl) 
 
 # ---- barcode scanner (scan.js, with the reader in vendor/) ----
 sub('</body>', '<script src="scan.js"></script>\n</body>')
+
+# ---- your own foods and nutrition label scanning (myfoods.js, with the text reader in vendor/ocr/) ----
+sub("""      <label class="check" id="saveRow">""",
+    """      <div id="sgRow">
+        <div class="grid2" style="grid-template-columns:1fr 1fr">
+          <label class="f">Serving size<input id="f-sl" type="text" autocomplete="off" maxlength="30" placeholder="Like 2/3 cup"></label>
+          <label class="f">Serving weight (g)<input id="f-sg" type="number" inputmode="decimal" min="0" step="any" placeholder="Optional"></label>
+        </div>
+        <p class="note muted" style="margin:8px 0 0">With a serving weight, a saved food can be measured in grams and used in Build a meal.</p>
+      </div>
+      <label class="check" id="saveRow">""")
+sub("S.est = !!f.est; $('f-save').checked = false;", "S.est = !!f.est; $('f-save').checked = false; $('f-sg').value = f.sg || ''; $('f-sl').value = f.sl || '';")
+sub("$('saveRow').style.display = editing ? 'none' : 'flex';", "$('saveRow').style.display = editing ? 'none' : 'flex'; $('sgRow').style.display = editing ? 'none' : '';")
+sub("saveFood({ name, p, c, f, fi, cal });", "saveFood({ name, p, c, f, fi, cal, ...(num($('f-sg').value) > 0 ? { sg: num($('f-sg').value), sl: $('f-sl').value.trim().slice(0, 30) || '1 serving' } : {}) });")
+# typed searches list a saved food with a serving weight once, as a food you can measure, not twice
+sub("const saved = S.foods.filter(f => !q || hit(String(f.name).toLowerCase())).slice(0, q ? 5 : 30);", "const saved = S.foods.filter(f => q ? !(f.sg > 0) && hit(String(f.name).toLowerCase()) : true).slice(0, q ? 5 : 30);")
+sub('<script src="scan.js"></script>', '<script src="scan.js"></script>\n<script src="myfoods.js"></script>')
 
 assert 'claude.use' not in h, 'leftover claude.use'
 open(out, 'w', encoding='utf-8').write(h)
