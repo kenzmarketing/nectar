@@ -1082,6 +1082,7 @@ const r5 = n => Math.round((+n || 0) / 5) * 5;
 const T5 = t => ({ ...t, cal: r5(t.cal), p: r5(t.p), c: r5(t.c), f: r5(t.f), fi: r5(t.fi) });
 /* eaten totals show as multiples of 5 too. Nearest 5, or up to the next 5 once the total is past its target (the same margins the app already calls over). */
 const e5 = (v, goal, cal) => goal != null && v - goal > (cal ? 10 : 2) ? Math.ceil(v / 5 - 1e-9) * 5 : r5(v);
+const near = (raw, pl) => raw.cal - pl.cal <= Math.max(10, pl.cal * 0.05) && ['p', 'c', 'f'].every(m => e5(raw[m], pl[m]) === r5(pl[m]));
 const eat5 = (t, g) => ({ ...t, cal: e5(t.cal, g && g.cal, true), p: e5(t.p, g && g.p), c: e5(t.c, g && g.c), f: e5(t.f, g && g.f), fi: r5(t.fi) });
 const pad = n => String(n).padStart(2, '0');
 const key = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -1221,7 +1222,7 @@ function setWo(k, v) { S.wo[k] = v; render(); writeDay(k); }
 function setWake(k, v) { if (tmin(v) == null) delete S.wk[k]; else S.wk[k] = v; render(); writeDay(k); }
 
 function addItem(it) { setDay(S.sel, [...itemsOf(S.sel).map(x => ({ ...x })), { ...it, id: newId() }]); overToast(it.meal, 'Added to ' + mealName(it.meal).toLowerCase()); }
-function overToast(meal, okMsg) { const m = planFor(S.sel).meals[meal]; if (!m) { toast(okMsg); return; } const d = sum(itemsOf(S.sel).filter(x => x.meal === meal)).cal - m.plan.cal; if (d > 10) toast(mealName(meal) + ' is now ' + r(d) + ' cal over its plan', true); else toast(okMsg); }
+function overToast(meal, okMsg) { const m = planFor(S.sel).meals[meal]; if (!m) { toast(okMsg); return; } const raw = sum(itemsOf(S.sel).filter(x => x.meal === meal)), d = raw.cal - m.plan.cal; if (d > 10 && !near(raw, m.plan)) toast(mealName(meal) + ' is now ' + r(d) + ' cal over its plan', true); else toast(okMsg); }
 
 /* ---------- today ---------- */
 function streak() { let k = itemsOf(TODAY).length ? TODAY : shift(TODAY, -1), n = 0; while (k >= CUTOFF && itemsOf(k).length) { n++; k = shift(k, -1); } return n; }
@@ -1261,7 +1262,7 @@ function render() {
     const chip = id === P.pre ? '<span class="pill sage">before workout</span>' : id === P.post ? '<span class="pill sage">after workout</span>' : '';
     const planLine = '<span class="plan">Plan ' + r(pl.cal) + ' cal</span>, P ' + pl.p + '  C ' + pl.c + '  F ' + pl.f;
     const eaten = list.length ? '<br>Eaten ' + r(ms.cal) + ' cal, P ' + r(ms.p) + '  C ' + r(ms.c) + '  F ' + r(ms.f) : '';
-    const lkd = P.meals[id].locked, ck = clock(dayTimes(S.sel).times[id]).split(' '), has = list.length > 0, dc = ms.cal - pl.cal, over = has && dc > 10;
+    const lkd = P.meals[id].locked, ck = clock(dayTimes(S.sel).times[id]).split(' '), has = list.length > 0, dc = ms.cal - pl.cal, over = has && dc > 10 && !near(sum(list), pl);
     const om = [['p', 'protein'], ['c', 'carbs'], ['f', 'fat']].filter(x => has && ms[x[0]] - pl[x[0]] > 2).map(x => x[1] + ' by ' + r(ms[x[0]] - pl[x[0]]) + ' g');
     const status = !has ? '' : over ? '<span class="pill overp num">Over by ' + r(dc) + ' cal</span>' : dc >= -10 ? '<span class="pill dark num">On plan</span>' : '<span class="pill dark num">' + r(-dc) + ' cal left</span>';
     const peek = has ? list.map(it => esc(it.name.split(',')[0])).join(', ') : 'Plan P ' + pl.p + '  C ' + pl.c + '  F ' + pl.f;
@@ -2210,8 +2211,8 @@ const bLine = b => macroLine(bMac(b)) + (b.o.common && b.g ? ', about ' + r1(b.g
 function buildTotals() {
   const B = S.sheet.basket, t = mealTarget(), tt = { p: 0, c: 0, f: 0, cal: 0 };
   B.forEach(b => { const m = bMac(b); tt.cal += m.cal; tt.p += m.p; tt.c += m.c; tt.f += m.f; });
-  $('b-totals').innerHTML = [['cal', 'Calories', ' cal', 'accent'], ['p', 'Protein', ' g', 'protein'], ['c', 'Carbs', ' g', 'carbs'], ['f', 'Fat', ' g', 'fat']].map(x => { const have = e5(tt[x[0]], t[x[0]], x[0] === 'cal'), goal = r(t[x[0]]), left = goal - have, pct = goal ? Math.min(100, have / goal * 100) : have ? 100 : 0;
-    return '<div class="bt' + (left < 0 ? ' over' : left === 0 && goal ? ' hit' : '') + '"><div class="bth"><span class="btn">' + x[1] + '<small>' + have + ' of ' + goal + (x[0] === 'cal' ? '' : x[2]) + '</small></span><span class="btv">' + (left > 0 ? '<b>' + left + x[2] + '</b> left' : left < 0 ? '<b>' + -left + x[2] + '</b> over' : '<b>On target</b>') + '</span></div><div class="btbar" role="img" aria-label="' + x[1] + ', ' + have + ' of ' + goal + '"><i style="width:' + pct.toFixed(0) + '%;background:var(--' + x[3] + ')"></i></div></div>'; }).join('');
+  $('b-totals').innerHTML = [['cal', 'Calories', ' cal', 'accent'], ['p', 'Protein', ' g', 'protein'], ['c', 'Carbs', ' g', 'carbs'], ['f', 'Fat', ' g', 'fat']].map(x => { const have = e5(tt[x[0]], t[x[0]], x[0] === 'cal'), goal = r(t[x[0]]), left = goal - have, ok5 = x[0] === 'cal' && left < 0 && near(tt, t), pct = goal ? Math.min(100, have / goal * 100) : have ? 100 : 0;
+    return '<div class="bt' + (left < 0 && !ok5 ? ' over' : (left === 0 && goal) || ok5 ? ' hit' : '') + '"><div class="bth"><span class="btn">' + x[1] + '<small>' + have + ' of ' + goal + (x[0] === 'cal' ? '' : x[2]) + '</small></span><span class="btv">' + (left > 0 ? '<b>' + left + x[2] + '</b> left' : left < 0 && !ok5 ? '<b>' + -left + x[2] + '</b> over' : '<b>On target</b>') + '</span></div><div class="btbar" role="img" aria-label="' + x[1] + ', ' + have + ' of ' + goal + '"><i style="width:' + pct.toFixed(0) + '%;background:var(--' + x[3] + ')"></i></div></div>'; }).join('');
   const off = [['p', 'Protein'], ['c', 'Carbs'], ['f', 'Fat']].map(x => [x[1], tt[x[0]] - t[x[0]], t[x[0]]]).filter(x => Math.abs(x[1]) > Math.max(3, x[2] * 0.15));
   const note = $('b-note');
   $('b-recal').hidden = !B.length; $('b-add').hidden = !B.length;
@@ -2350,7 +2351,7 @@ function pickFood(o) {
 function amount() { const o = S.sheet.pick, a = num($('a-amt').value), u = $('a-unit').value; const g = u === 'srv' ? a * o.sg : u === 'g' ? a : a * 28.35;
   return { g, label: u === 'srv' ? (a === 1 ? o.sl : a + ' x ' + o.sl) : a + (u === 'g' ? ' g' : ' oz'), cal: o.cal * g / 100, p: o.p * g / 100, c: o.c * g / 100, f: o.f * g / 100, fi: (o.fi || 0) * g / 100 }; }
 function preview() { if (!S.sheet || !S.sheet.pick) return; const t = amount();
-  const pl = planFor(S.sel).meals[S.sheet.meal].plan, after = sum(itemsOf(S.sel).filter(it => it.meal === S.sheet.meal)).cal + t.cal - pl.cal, on = $('a-over'), mn = mealName(S.sheet.meal).toLowerCase();
+  const pl = planFor(S.sel).meals[S.sheet.meal].plan, cur = sum(itemsOf(S.sel).filter(it => it.meal === S.sheet.meal)), after0 = cur.cal + t.cal - pl.cal, after = after0 > 10 && near({ cal: cur.cal + t.cal, p: cur.p + t.p, c: cur.c + t.c, f: cur.f + t.f }, pl) ? 10 : after0, on = $('a-over'), mn = mealName(S.sheet.meal).toLowerCase();
   on.textContent = after > 10 ? 'This puts ' + mn + ' ' + r(after) + ' cal over its ' + r(pl.cal) + ' cal plan.' : after >= -10 ? 'This fills the ' + mn + ' plan.' : r(-after) + ' cal would be left in the ' + mn + ' plan.'; on.style.color = after > 10 ? 'var(--over)' : 'var(--muted)'; on.style.fontWeight = after > 10 ? 600 : 400;
   $('a-preview').innerHTML = [['cal', r(t.cal), 'Calories'], ['p', r1(t.p), 'Protein'], ['c', r1(t.c), 'Carbs'], ['f', r1(t.f), 'Fat'], ['fi', r1(t.fi), 'Fiber']].map(x => '<div><b>' + x[1] + '</b><span>' + x[2] + '</span></div>').join(''); }
 $('a-amt').addEventListener('input', preview); $('a-unit').addEventListener('change', () => { const u = $('a-unit').value; $('a-amt').value = u === 'srv' ? 1 : u === 'g' ? 100 : 4; preview(); });

@@ -225,6 +225,16 @@ sub('ms = sum(list), pl = P.meals[id].plan;', 'pl = P.meals[id].plan, ms = eat5(
 sub('ms = sum(list), pl = M.plan, lkd = M.locked,', 'pl = M.plan, ms = eat5(sum(list), pl), lkd = M.locked,')
 sub("const pl = planFor(S.sel).meals[S.sheet.meal].plan, e = sum(itemsOf(S.sel).filter(it => it.meal === S.sheet.meal));", "const pl = planFor(S.sel).meals[S.sheet.meal].plan, e = eat5(sum(itemsOf(S.sel).filter(it => it.meal === S.sheet.meal)), pl);")
 
+# ---- label rounding: a meal is not called over when its label calories are within 5% of plan and protein, carbs and fat all show on target ----
+# Food labels round calories per serving, so a meal can match all three macros and still add up a few calories high. The logged numbers do not change.
+sub('const eat5 = (t, g) =>', "const near = (raw, pl) => raw.cal - pl.cal <= Math.max(10, pl.cal * 0.05) && ['p', 'c', 'f'].every(m => e5(raw[m], pl[m]) === r5(pl[m]));\nconst eat5 = (t, g) =>")
+sub("left = goal - have, pct =", "left = goal - have, ok5 = x[0] === 'cal' && left < 0 && near(tt, t), pct =")
+sub("(left < 0 ? ' over' : left === 0 && goal ? ' hit' : '')", "(left < 0 && !ok5 ? ' over' : (left === 0 && goal) || ok5 ? ' hit' : '')")
+sub("left < 0 ? '<b>' + -left + x[2] + '</b> over' : '<b>On target</b>')", "left < 0 && !ok5 ? '<b>' + -left + x[2] + '</b> over' : '<b>On target</b>')")
+sub("dc = ms.cal - pl.cal, over = has && dc > 10;", "dc = ms.cal - pl.cal, over = has && dc > 10 && !near(sum(list), pl);")
+sub("const d = sum(itemsOf(S.sel).filter(x => x.meal === meal)).cal - m.plan.cal; if (d > 10) toast(", "const raw = sum(itemsOf(S.sel).filter(x => x.meal === meal)), d = raw.cal - m.plan.cal; if (d > 10 && !near(raw, m.plan)) toast(")
+sub("after = sum(itemsOf(S.sel).filter(it => it.meal === S.sheet.meal)).cal + t.cal - pl.cal, on = $('a-over')", "cur = sum(itemsOf(S.sel).filter(it => it.meal === S.sheet.meal)), after0 = cur.cal + t.cal - pl.cal, after = after0 > 10 && near({ cal: cur.cal + t.cal, p: cur.p + t.p, c: cur.c + t.c, f: cur.f + t.f }, pl) ? 10 : after0, on = $('a-over')")
+
 # ---- barcode scanner (scan.js, with the reader in vendor/) ----
 sub('</body>', '<script src="scan.js"></script>\n</body>')
 
