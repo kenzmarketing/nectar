@@ -25,7 +25,7 @@ h = h.replace(m.group(0), '<meta name="viewport" content="' + vp + '">\n'
 
 # ---- the top of the screen is an extension of the app's background ----
 # The phone tints the strip behind the clock from the page's own background color, so that color follows the sky (see tintTop in the storage block).
-sub('</head>', '<style>\nbody{padding-top:env(safe-area-inset-top)}\n</style>\n</head>')
+sub('</head>', '<style>\nbody{padding-top:env(safe-area-inset-top)}\n.mtime{position:relative;display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;cursor:pointer}\n.mtime::after{content:"\\25BE";font-size:11px;color:var(--muted)}\n.mtime input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:16px;cursor:pointer}\n.mtreset{border:0;background:none;padding:6px 4px;font:inherit;font-weight:500;color:inherit;text-decoration:underline;cursor:pointer}\n</style>\n</head>')
 
 # ---- safe area for the floating nav and toast ----
 sub('nav.tabbar{position:fixed;left:0;right:0;bottom:14px;', 'nav.tabbar{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));')
@@ -107,13 +107,13 @@ const putDoc = (col, id, data) => sbWrite(() => sb.from('docs').upsert({ user_id
 const dropDoc = (col, id) => sbWrite(() => sb.from('docs').delete().eq('col', col).eq('id', id));
 const sortFoods = () => { S.foods.sort((x, y) => String(x.name).localeCompare(String(y.name))); if (S.sheet && S.sheet.pane === 'search') renderResults(); };
 function applyDocs(rows) {
-  const days = {}, weights = {}, wo = {}, wk = {}, locks = {}, breath = {}, foods = []; let set = null;
+  const days = {}, weights = {}, wo = {}, wk = {}, mt = {}, locks = {}, breath = {}, foods = []; let set = null;
   rows.forEach(row => { const x = row.data || {};
     if (row.col === 'settings') set = x;
     else if (row.col === 'foods') { if (x.name) foods.push({ ...x, _id: row.id }); }
-    else if (row.col === 'days') { days[row.id] = Array.isArray(x.items) ? x.items.map(i => ({ ...i })) : []; if (typeof x.weight === 'number') weights[row.id] = x.weight; if (typeof x.wo === 'string') wo[row.id] = x.wo; if (typeof x.wk === 'string') wk[row.id] = x.wk; if (typeof x.br === 'number') breath[row.id] = x.br; if (x.locks && typeof x.locks === 'object') locks[row.id] = JSON.parse(JSON.stringify(x.locks)); } });
+    else if (row.col === 'days') { days[row.id] = Array.isArray(x.items) ? x.items.map(i => ({ ...i })) : []; if (typeof x.weight === 'number') weights[row.id] = x.weight; if (typeof x.wo === 'string') wo[row.id] = x.wo; if (typeof x.wk === 'string') wk[row.id] = x.wk; if (x.mt && typeof x.mt === 'object') mt[row.id] = { ...x.mt }; if (typeof x.br === 'number') breath[row.id] = x.br; if (x.locks && typeof x.locks === 'object') locks[row.id] = JSON.parse(JSON.stringify(x.locks)); } });
   if (set) { S.targets = { cal: num(set.cal) || DEF.cal, p: num(set.p), c: num(set.c), f: num(set.f), fi: num(set.fi) || DEF.fi }; S.plan = planFrom(set.plan || {}); }
-  S.days = days; S.weights = weights; S.wo = wo; S.wk = wk; S.locks = locks; S.breath = breath; S.foods = foods; sortFoods();
+  S.days = days; S.weights = weights; S.wo = wo; S.wk = wk; S.mt = mt; S.locks = locks; S.breath = breath; S.foods = foods; sortFoods();
 }
 async function pull() {
   if (pulling || !uidNow) return false; pulling = true; const seq = writeSeq;
@@ -174,6 +174,10 @@ $('acctFile').addEventListener('change', async e => {
   } catch (err) { toast('That file could not be restored.', true); }
 });
 async function connectSample() { sample = null; }
+/* a meal's time can be changed for one day from that meal's page. Saved when the time picker closes, so the page is not redrawn under an open picker. */
+function setMealTime(k, id, v) { const o = { ...(S.mt[k] || {}) }; if (tmin(v) == null) delete o[id]; else o[id] = v; if (Object.keys(o).length) S.mt[k] = o; else delete S.mt[k]; render(); if (S.mp) renderMealPg(); writeDay(k); }
+$('mealPg').addEventListener('focusout', e => { const i = e.target.closest && e.target.closest('[data-mtime]'); if (!i || !canWrite() || tmin(i.value) == null || i.value === dayTimes(S.sel).times[i.dataset.mtime]) return; setMealTime(S.sel, i.dataset.mtime, i.value); });
+$('mealPg').addEventListener('click', e => { const b = e.target.closest('[data-mtreset]'); if (b && canWrite()) setMealTime(S.sel, b.dataset.mtreset, ''); });
 /* keep the strip behind the phone's clock the same color as the top of the sky, whatever the phase, palette or brightness */
 function tintTop() { const sky = document.querySelector('.sky'); if (!sky) return; const c = getComputedStyle(sky).backgroundColor; if (!c || c === 'rgba(0, 0, 0, 0)' || c === tintTop.last) return; tintTop.last = c;
   document.body.style.backgroundColor = c; /* body only. Giving the page root its own color would make the body paint a flat layer over the sky. */ const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c); }
@@ -234,6 +238,17 @@ sub("left < 0 ? '<b>' + -left + x[2] + '</b> over' : '<b>On target</b>')", "left
 sub("dc = ms.cal - pl.cal, over = has && dc > 10;", "dc = ms.cal - pl.cal, over = has && dc > 10 && !near(sum(list), pl);")
 sub("const d = sum(itemsOf(S.sel).filter(x => x.meal === meal)).cal - m.plan.cal; if (d > 10) toast(", "const raw = sum(itemsOf(S.sel).filter(x => x.meal === meal)), d = raw.cal - m.plan.cal; if (d > 10 && !near(raw, m.plan)) toast(")
 sub("after = sum(itemsOf(S.sel).filter(it => it.meal === S.sheet.meal)).cal + t.cal - pl.cal, on = $('a-over')", "cur = sum(itemsOf(S.sel).filter(it => it.meal === S.sheet.meal)), after0 = cur.cal + t.cal - pl.cal, after = after0 > 10 && near({ cal: cur.cal + t.cal, p: cur.p + t.p, c: cur.c + t.c, f: cur.f + t.f }, pl) ? 10 : after0, on = $('a-over')")
+
+# ---- a meal's time can be changed for that day from the meal's page ----
+sub("wo: {}, wk: {}, locks: {},", "wo: {}, wk: {}, mt: {}, locks: {},")
+sub("if (S.wk[k]) doc.wk = S.wk[k];", "if (S.wk[k]) doc.wk = S.wk[k]; if (S.mt[k] && Object.keys(S.mt[k]).length) doc.mt = S.mt[k];")
+sub("function dayTimes(k) {", "function dayTimes(k) { const d = dayTimes0(k), o = S.mt[k]; if (!o) return d; const times = { ...d.times }; let any = false; Object.keys(o).forEach(id => { if (times[id] !== undefined && tmin(o[id]) != null) { times[id] = o[id]; any = true; } }); return any ? { ...d, times } : d; }\nfunction dayTimes0(k) {")
+sub("""<p class="mpsub num">' + clock(dayTimes(S.sel).times[id]) + (id === P.pre""",
+    """<p class="mpsub num">' + (ok ? '<label class="mtime">' + clock(dayTimes(S.sel).times[id]) + '<input type="time" data-mtime="' + id + '" value="' + dayTimes(S.sel).times[id] + '" aria-label="Time for this meal"></label>' + ((S.mt[S.sel] || {})[id] ? ' <button type="button" class="mtreset" data-mtreset="' + id + '">Reset</button>' : '') : clock(dayTimes(S.sel).times[id])) + (id === P.pre""")
+
+# ---- the meal page uses the same 5% label-rounding margin as the cards and the builder ----
+sub("const over = has && ms[k] - pl[k] > (k === 'cal' ? 10 : 2), pct =", "const over = has && ms[k] - pl[k] > (k === 'cal' ? 10 : 2) && !(k === 'cal' && near(sum(list), pl)), pct =")
+sub("dc > 10 ? 'Over this meal\\'s plan by '", "dc > 10 && !near(sum(list), pl) ? 'Over this meal\\'s plan by '")
 
 # ---- barcode scanner (scan.js, with the reader in vendor/) ----
 sub('</body>', '<script src="scan.js"></script>\n</body>')

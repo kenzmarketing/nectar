@@ -58,6 +58,10 @@ main>.view>.note,#repeatBox .note,.mt,.mt small{color:#fff}
 </style>
 <style>
 body{padding-top:env(safe-area-inset-top)}
+.mtime{position:relative;display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;cursor:pointer}
+.mtime::after{content:"\25BE";font-size:11px;color:var(--muted)}
+.mtime input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:16px;cursor:pointer}
+.mtreset{border:0;background:none;padding:6px 4px;font:inherit;font-weight:500;color:inherit;text-decoration:underline;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1137,7 +1141,7 @@ const COMMON = [
 ['Beer',43,0.5,3.6,0,'12 fl oz',356],['Red wine',85,0.1,2.6,0,'5 fl oz',147],['Vodka',231,0,0,0,'1.5 fl oz',42],['Pizza, cheese',266,11.4,33.3,9.7,'1 slice',107]
 ].map(a => ({ n: a[0], l: a[0].toLowerCase(), cal: a[1], p: a[2], c: a[3], f: a[4], fi: FIB[a[0]] || 0, sl: a[5], sg: a[6], common: true }));
 
-const S = { mode: 'loading', loaded: false, slow: false, targets: { ...DEF }, days: {}, weights: {}, wo: {}, wk: {}, locks: {}, breath: {}, plan: JSON.parse(JSON.stringify(DEFPLAN)), setLoaded: false, view: 'today', foods: [], sel: TODAY, ai: null, aiBusy: false, wasHit: null,
+const S = { mode: 'loading', loaded: false, slow: false, targets: { ...DEF }, days: {}, weights: {}, wo: {}, wk: {}, mt: {}, locks: {}, breath: {}, plan: JSON.parse(JSON.stringify(DEFPLAN)), setLoaded: false, view: 'today', foods: [], sel: TODAY, ai: null, aiBusy: false, wasHit: null,
   sheet: null, calTouched: false, est: false, busy: false };
 let daysCol = null, foodsCol = null, mantrasCol = null, settingsRef = null, sample = null, DB = [], dbState = 'idle', R = [];
 const queue = {};
@@ -1155,7 +1159,7 @@ const mealName = id => (MEALS.find(m => m[0] === id) || [0, 'Meal'])[1];
 
 function writeDay(k) {
   if (S.mode !== 'cloud') return;
-  const doc = { date: k, items: itemsOf(k).map(x => ({ ...x })) }; if (S.weights[k] != null) doc.weight = S.weights[k]; if (S.wo[k] !== undefined) doc.wo = S.wo[k]; if (S.wk[k]) doc.wk = S.wk[k]; if (S.locks[k] && Object.keys(S.locks[k]).length) doc.locks = S.locks[k]; if (S.breath[k]) doc.br = S.breath[k];
+  const doc = { date: k, items: itemsOf(k).map(x => ({ ...x })) }; if (S.weights[k] != null) doc.weight = S.weights[k]; if (S.wo[k] !== undefined) doc.wo = S.wo[k]; if (S.wk[k]) doc.wk = S.wk[k]; if (S.mt[k] && Object.keys(S.mt[k]).length) doc.mt = S.mt[k]; if (S.locks[k] && Object.keys(S.locks[k]).length) doc.locks = S.locks[k]; if (S.breath[k]) doc.br = S.breath[k];
   enqueue('d' + k, () => daysCol.doc(k).set(doc));
 }
 function setDay(k, items) { S.days[k] = items; render(); writeDay(k); }
@@ -1168,7 +1172,8 @@ const clock = t => { const m = tmin(t); if (m == null) return ''; const h = Math
 const woOf = k => S.wo[k] === undefined ? S.plan.workout : S.wo[k];
 /* Wake-up and meal times for one day. With the auto switch on they are built around that day's workout: a meal about 90 minutes before, one about 90 minutes after, the rest spread through the day, and an earlier wake-up when the workout is early. Rest days and the switch being off use the saved times. */
 const hhmm = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
-function dayTimes(k) {
+function dayTimes(k) { const d = dayTimes0(k), o = S.mt[k]; if (!o) return d; const times = { ...d.times }; let any = false; Object.keys(o).forEach(id => { if (times[id] !== undefined && tmin(o[id]) != null) { times[id] = o[id]; any = true; } }); return any ? { ...d, times } : d; }
+function dayTimes0(k) {
   const base = S.plan.times, own = tmin(S.wk[k]), w0 = own ?? tmin(S.plan.wake) ?? 390, wo = woOf(k), wt = wo === 'rest' ? null : tmin(wo);
   if (S.plan.auto === false || wt == null) return { wake: hhmm(w0), times: base, auto: false, fasted: false, own: own != null };
   const ids = MEALS.map(m => m[0]), n = ids.length, wake = own != null ? w0 : Math.max(180, Math.min(w0, wt - 60)), first = wake + 30, lastBase = Math.max(0, ...ids.map(id => tmin(base[id]) ?? 0));
@@ -2293,11 +2298,11 @@ function renderMealPg() {
   const id = S.mp, el = $('mealPg'); if (!id) return; const P = planFor(S.sel), M = P.meals[id]; if (!M) { closeMeal(); return; }
   const ok = canWrite(), list = itemsOf(S.sel).filter(it => it.meal === id), pl = M.plan, ms = eat5(sum(list), pl), lkd = M.locked, has = list.length > 0, dc = ms.cal - pl.cal, edit = ok && !lkd;
   const y = shift(S.sel, -1), yl = itemsOf(y).filter(it => it.meal === id);
-  const stat = (k, label, unit) => { const over = has && ms[k] - pl[k] > (k === 'cal' ? 10 : 2), pct = Math.min(100, pl[k] ? ms[k] / pl[k] * 100 : 0); return '<div class="mo sm' + (over ? ' over' : '') + '" style="--lvl:' + pct.toFixed(0) + '%"><div class="mob"><i></i><b class="num">' + r(ms[k]) + '</b></div><span>' + label + '</span><small class="num">of ' + r(pl[k]) + unit + '</small></div>'; };
+  const stat = (k, label, unit) => { const over = has && ms[k] - pl[k] > (k === 'cal' ? 10 : 2) && !(k === 'cal' && near(sum(list), pl)), pct = Math.min(100, pl[k] ? ms[k] / pl[k] * 100 : 0); return '<div class="mo sm' + (over ? ' over' : '') + '" style="--lvl:' + pct.toFixed(0) + '%"><div class="mob"><i></i><b class="num">' + r(ms[k]) + '</b></div><span>' + label + '</span><small class="num">of ' + r(pl[k]) + unit + '</small></div>'; };
   let h = '<div class="mpin"><div class="mphead"><button class="pback" type="button" data-mpx="1"><span aria-hidden="true">&#8249;</span> ' + (S.sel === TODAY ? 'Today' : 'Back') + '</button>' + (ok ? '<button type="button" class="pill lockb" data-lock="' + id + '" aria-pressed="' + lkd + '">' + (lkd ? 'Locked in' : 'Lock meal') + '</button>' : '') + '</div>';
-  h += '<h1>' + mealName(id) + '</h1><p class="mpsub num">' + clock(dayTimes(S.sel).times[id]) + (id === P.pre ? ', before your workout' : id === P.post ? ', after your workout' : '') + '</p>';
+  h += '<h1>' + mealName(id) + '</h1><p class="mpsub num">' + (ok ? '<label class="mtime">' + clock(dayTimes(S.sel).times[id]) + '<input type="time" data-mtime="' + id + '" value="' + dayTimes(S.sel).times[id] + '" aria-label="Time for this meal"></label>' + ((S.mt[S.sel] || {})[id] ? ' <button type="button" class="mtreset" data-mtreset="' + id + '">Reset</button>' : '') : clock(dayTimes(S.sel).times[id])) + (id === P.pre ? ', before your workout' : id === P.post ? ', after your workout' : '') + '</p>';
   h += '<div class="mos four">' + stat('cal', 'Calories', '') + stat('p', 'Protein', ' g') + stat('c', 'Carbs', ' g') + stat('f', 'Fat', ' g') + '</div>';
-  h += '<p class="mpsub" style="margin-top:14px;font-weight:500">' + (!has ? 'Plan for this meal, ' + r(pl.cal) + ' cal with P ' + pl.p + ', C ' + pl.c + ', F ' + pl.f + '.' : dc > 10 ? 'Over this meal\'s plan by ' + r(dc) + ' cal.' : dc >= -10 ? 'Right on plan.' : r(-dc) + ' cal left in this meal.') + '</p>';
+  h += '<p class="mpsub" style="margin-top:14px;font-weight:500">' + (!has ? 'Plan for this meal, ' + r(pl.cal) + ' cal with P ' + pl.p + ', C ' + pl.c + ', F ' + pl.f + '.' : dc > 10 && !near(sum(list), pl) ? 'Over this meal\'s plan by ' + r(dc) + ' cal.' : dc >= -10 ? 'Right on plan.' : r(-dc) + ' cal left in this meal.') + '</p>';
   h += '<section class="card mpcard"><h2>In this <em>meal</em></h2>';
   if (!has) h += '<p class="note muted" style="margin-top:8px">Nothing here yet. Tap Build it, pick your ingredients, and the app works out the grams to match your plan.</p>';
   else h += '<ul class="mpl">' + list.map(it => { const t = tot(it), g = gramsOf(it), q = it.qty == null ? 1 : it.qty, v = g != null ? g : q;
@@ -2477,13 +2482,13 @@ const putDoc = (col, id, data) => sbWrite(() => sb.from('docs').upsert({ user_id
 const dropDoc = (col, id) => sbWrite(() => sb.from('docs').delete().eq('col', col).eq('id', id));
 const sortFoods = () => { S.foods.sort((x, y) => String(x.name).localeCompare(String(y.name))); if (S.sheet && S.sheet.pane === 'search') renderResults(); };
 function applyDocs(rows) {
-  const days = {}, weights = {}, wo = {}, wk = {}, locks = {}, breath = {}, foods = []; let set = null;
+  const days = {}, weights = {}, wo = {}, wk = {}, mt = {}, locks = {}, breath = {}, foods = []; let set = null;
   rows.forEach(row => { const x = row.data || {};
     if (row.col === 'settings') set = x;
     else if (row.col === 'foods') { if (x.name) foods.push({ ...x, _id: row.id }); }
-    else if (row.col === 'days') { days[row.id] = Array.isArray(x.items) ? x.items.map(i => ({ ...i })) : []; if (typeof x.weight === 'number') weights[row.id] = x.weight; if (typeof x.wo === 'string') wo[row.id] = x.wo; if (typeof x.wk === 'string') wk[row.id] = x.wk; if (typeof x.br === 'number') breath[row.id] = x.br; if (x.locks && typeof x.locks === 'object') locks[row.id] = JSON.parse(JSON.stringify(x.locks)); } });
+    else if (row.col === 'days') { days[row.id] = Array.isArray(x.items) ? x.items.map(i => ({ ...i })) : []; if (typeof x.weight === 'number') weights[row.id] = x.weight; if (typeof x.wo === 'string') wo[row.id] = x.wo; if (typeof x.wk === 'string') wk[row.id] = x.wk; if (x.mt && typeof x.mt === 'object') mt[row.id] = { ...x.mt }; if (typeof x.br === 'number') breath[row.id] = x.br; if (x.locks && typeof x.locks === 'object') locks[row.id] = JSON.parse(JSON.stringify(x.locks)); } });
   if (set) { S.targets = T5({ cal: num(set.cal) || DEF.cal, p: num(set.p), c: num(set.c), f: num(set.f), fi: num(set.fi) || DEF.fi }); S.plan = planFrom(set.plan || {}); }
-  S.days = days; S.weights = weights; S.wo = wo; S.wk = wk; S.locks = locks; S.breath = breath; S.foods = foods; sortFoods();
+  S.days = days; S.weights = weights; S.wo = wo; S.wk = wk; S.mt = mt; S.locks = locks; S.breath = breath; S.foods = foods; sortFoods();
 }
 async function pull() {
   if (pulling || !uidNow) return false; pulling = true; const seq = writeSeq;
@@ -2544,6 +2549,10 @@ $('acctFile').addEventListener('change', async e => {
   } catch (err) { toast('That file could not be restored.', true); }
 });
 async function connectSample() { sample = null; }
+/* a meal's time can be changed for one day from that meal's page. Saved when the time picker closes, so the page is not redrawn under an open picker. */
+function setMealTime(k, id, v) { const o = { ...(S.mt[k] || {}) }; if (tmin(v) == null) delete o[id]; else o[id] = v; if (Object.keys(o).length) S.mt[k] = o; else delete S.mt[k]; render(); if (S.mp) renderMealPg(); writeDay(k); }
+$('mealPg').addEventListener('focusout', e => { const i = e.target.closest && e.target.closest('[data-mtime]'); if (!i || !canWrite() || tmin(i.value) == null || i.value === dayTimes(S.sel).times[i.dataset.mtime]) return; setMealTime(S.sel, i.dataset.mtime, i.value); });
+$('mealPg').addEventListener('click', e => { const b = e.target.closest('[data-mtreset]'); if (b && canWrite()) setMealTime(S.sel, b.dataset.mtreset, ''); });
 /* keep the strip behind the phone's clock the same color as the top of the sky, whatever the phase, palette or brightness */
 function tintTop() { const sky = document.querySelector('.sky'); if (!sky) return; const c = getComputedStyle(sky).backgroundColor; if (!c || c === 'rgba(0, 0, 0, 0)' || c === tintTop.last) return; tintTop.last = c;
   document.body.style.backgroundColor = c; /* body only. Giving the page root its own color would make the body paint a flat layer over the sky. */ const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c); }
