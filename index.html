@@ -730,7 +730,7 @@ body.bron nav.tabbar{opacity:.25;transition:opacity .6s}
         <label class="f">Period length (days)<input id="c-per" type="number" inputmode="numeric" min="2" max="10" step="1"></label>
         <label class="f">Next period expected<input id="c-next" type="date"></label>
       </div>
-      <label class="check" style="margin-top:14px"><input id="c-bump" type="checkbox"> Add 100 calories of carbs during the luteal phase</label>
+      <label class="check" style="margin-top:14px"><input id="c-bump" type="checkbox"> In the luteal phase, add 100 calories of carbs and about 12% more protein</label>
       <div class="row2" style="gap:10px;margin-top:14px;flex-wrap:wrap">
         <button class="primary" id="saveCycle" type="submit" style="flex:1">Save cycle</button>
         <button class="ghost" id="cycleToday" type="button">Period started today</button>
@@ -1331,7 +1331,8 @@ function phaseOf(k) {
   const name = day <= c.per ? 'menstrual' : day < ov - 1 ? 'follicular' : day <= ov + 1 ? 'ovulatory' : 'luteal';
   return { name, day, toNext: c.len - day + 1 };
 }
-function targetsFor(k) { const T = S.targets, ph = S.plan.bump ? phaseOf(k) : null; return ph && ph.name === 'luteal' ? { ...T, c: T.c + 25, cal: T.cal + 100 } : T; }
+const lutP = T => Math.round(T.p * 0.12 / 5) * 5;
+function targetsFor(k) { const T = S.targets, ph = S.plan.bump ? phaseOf(k) : null; return ph && ph.name === 'luteal' ? { ...T, p: T.p + lutP(T), c: T.c + 25, cal: T.cal + 100 + lutP(T) * 4 } : T; }
 const PHASE = {
   menstrual: ['Menstrual', 'Lean on iron-rich foods like red meat, lentils and spinach, and pair them with vitamin C from fruit or peppers. Keep protein steady even if your appetite dips.', 'Iron is lost with bleeding, and vitamin C helps your body absorb it. Energy is often lower in these days, so lighter training is fine.'],
   follicular: ['Follicular', 'Energy and strength tend to climb now. It is a good window for harder sessions, with your carbs placed around the workout.', 'Estrogen rises in this phase and many people report better training and recovery. Carbs fuel that higher intensity.'],
@@ -1553,7 +1554,7 @@ function cycleHTML(k) {
   if (S.plan.meno === 'peri') h += '<p class="rxnote" style="margin-top:10px">You are tracking perimenopause, so these phase dates are rougher than usual. ' + MENO.peri.what + '</p>';
   h += '<p class="note" style="margin-top:12px">' + x.what + '</p>';
   h += '</section>';
-  h += sec('Eat', [x.eat[0], x.eat[1] + (S.plan.bump && ph.name === 'luteal' ? ' Your target already includes 100 extra calories of carbs today.' : ph.name === 'luteal' ? ' You can turn on 100 extra calories of carbs for this phase on the Plan tab.' : ''), x.eat[2]], true) + sec('Train', x.train) + sec('Energy and mood', x.mood) + sec('The scale', x.scale) + sec('Sleep', x.sleep);
+  h += sec('Eat', [x.eat[0], x.eat[1] + (S.plan.bump && ph.name === 'luteal' ? ' Your target already includes 100 extra calories of carbs and extra protein today.' : ph.name === 'luteal' ? ' You can turn on extra carbs and protein for this phase on the Plan tab.' : ''), x.eat[2]], true) + sec('Train', x.train) + sec('Energy and mood', x.mood) + sec('The scale', x.scale) + sec('Sleep', x.sleep);
   const bt = brTech(x.breath);
   h += cySec('Coming up', ['Your next dates', (toOv > 1 ? 'Ovulation around ' + dstr(toOv) + '. ' : '') + 'Next period around ' + dstr(ph.toNext) + '. ' + map.filter(m => m[0] !== ph.name && m[0] !== 'menstrual').map(m => { const off = ((m[1] - ph.day) % c.len + c.len) % c.len; return PHASE[m[0]][0] + ' from ' + dstr(off); }).join(', ') + '.']);
   h += '<section class="card"><div class="cta" style="display:flex;gap:8px;flex-wrap:wrap"><button class="chipb hot" type="button" data-breath="' + x.breath + '">Breath for this phase, ' + bt.name.toLowerCase() + '</button><button class="chipb" type="button" data-go="plan" data-pg="cycle">Update my phase</button></div>';
@@ -1633,7 +1634,13 @@ async function askIdeas(meal) {
 }
 function paceRates(cur, goal) { return cur > goal ? [['Gentle', 0.0025], ['Steady', 0.005], ['Fastest advised', 0.01]] : [['Gentle', 0.00125], ['Steady', 0.0025], ['Fastest advised', 0.005]]; }
 function recDate(cur, goal, rate) { return shift(TODAY, Math.ceil(Math.abs(cur - goal) / (cur * rate) * 7)); }
-const AIMS = { lose: ['Lose fat', 'A deficit sized to your pace, with 1 g of protein per pound of goal weight to protect muscle while you lose.'], gain: ['Build muscle', 'A modest surplus with 1 g of protein per pound, which supports muscle gain while limiting fat.'], recomp: ['Recomp', 'A deficit with high protein and hard training, so you lose fat while keeping and building muscle. Strength should hold or climb while the scale drifts down.'], maintain: ['Maintain', 'This matches what you burn, with enough protein to hold on to muscle.'] };
+const AIMS = { lose: ['Lose fat', 'A deficit sized to your pace, with protein set to protect muscle while you lose.'], gain: ['Build muscle', 'A modest surplus with protein set to support muscle gain while limiting fat.'], recomp: ['Recomp', 'A deficit with high protein and hard training, so you lose fat while keeping and building muscle. Strength should hold or climb while the scale drifts down.'], maintain: ['Maintain', 'This matches what you burn, with enough protein to hold on to muscle.'] };
+const stageNow = () => { const el = document.getElementById('intro'); return el && !el.hidden && typeof IN !== 'undefined' && IN.stage ? (IN.stage === 'cycle' ? '' : IN.stage) : (S.plan.meno || ''); };
+function proteinPerKg(aim, act, stage) { const row = stage === 'post' ? [1.2, 1.4, 1.8, 2.0] : stage === 'peri' ? [1.2, 1.4, 1.7, 1.9] : [1.2, 1.4, 1.6, 1.8], i = act >= 1.7 ? 3 : act >= 1.5 ? 2 : act >= 1.3 ? 1 : 0;
+  return Math.min(2.2, Math.round((row[i] + (aim === 'recomp' ? 0.3 : aim === 'lose' || aim === 'gain' ? 0.2 : 0)) * 10) / 10); }
+function proteinWhy(x) { const st = x.stage, hard = x.act >= 1.5;
+  return 'Protein is ' + x.ppk.toFixed(1) + ' g per kg of your ' + (x.aim === 'lose' ? 'goal' : 'current') + ' weight, about ' + (x.ppk / 2.2046).toFixed(2) + ' g per lb. It is set from your goal, how much you train' + (st ? ' and your life stage' : '') + '. '
+    + (st && hard ? 'In ' + (st === 'post' ? 'menopause' : 'perimenopause') + ' muscle responds less to training and protein, so women who train are set toward the top of the range.' : st ? 'With lighter training, this sits in the range advised for muscle and bone in ' + (st === 'post' ? 'menopause' : 'perimenopause') + '. It goes up if you set a higher activity level.' : hard ? 'More training and a deficit both raise the amount that protects muscle.' : 'It goes up if you set a higher activity level.'); }
 function intake(cur, goal, date, me, aim, def) {
   if (!cur || !me || !me.age || !me.hIn) return null; goal = goal || cur;
   if (!AIMS[aim]) aim = cur > goal + 0.2 ? 'lose' : cur < goal - 0.2 ? 'gain' : 'maintain';
@@ -1643,8 +1650,8 @@ function intake(cur, goal, date, me, aim, def) {
   else if (aim === 'gain') { dated = goal > cur + 0.2 && dl > 0; want = tdee + (dated ? (goal - cur) / (dl / 7) : cur * 0.0025) * 500; cal = want; if (cal > tdee * 1.15) { cal = tdee * 1.15; capped = true; } pg = cur; fg = cur * 0.35; }
   else if (aim === 'recomp') { def = [0.1, 0.15, 0.2].includes(+def) ? +def : 0.15; want = cal = Math.max(me.sex === 'm' ? 1500 : 1200, tdee * (1 - def)); pg = cur * 1.05; fg = cur * 0.3; }
   else { want = cal = tdee; pg = cur * 0.8; fg = cur * 0.35; }
-  const p = r5(pg), f = Math.max(40, r5(fg)), c = Math.max(0, r5((cal - 4 * p - 9 * f) / 4)), total = 4 * p + 4 * c + 9 * f, rate = (tdee - total) * 7 / 3500;
-  return { aim, tdee, cal: total, p, c, f, fi: Math.round(14 * total / 1000), capped, want, rate, dated, eta: aim === 'lose' && cur > goal + 0.2 && rate > 0.05 ? shift(TODAY, Math.ceil((cur - goal) / rate * 7)) : null };
+  const stage = stageNow(), ppk = proteinPerKg(aim, me.act, stage), p = r5((aim === 'lose' ? Math.min(cur, goal) : cur) / 2.2046 * ppk), f = Math.max(40, r5(fg)), c = Math.max(0, r5((cal - 4 * p - 9 * f) / 4)), total = 4 * p + 4 * c + 9 * f, rate = (tdee - total) * 7 / 3500;
+  return { aim, ppk, stage, act: me.act, tdee, cal: total, p, c, f, fi: Math.round(14 * total / 1000), capped, want, rate, dated, eta: aim === 'lose' && cur > goal + 0.2 && rate > 0.05 ? shift(TODAY, Math.ceil((cur - goal) / rate * 7)) : null };
 }
 const meForm = () => ({ sex: $('g-sex').value, age: num($('g-age').value), hIn: num($('g-ft').value) * 12 + num($('g-in').value), act: +$('g-act').value });
 let recIntake = null;
@@ -1655,7 +1662,7 @@ function renderIntake(cur, goal) {
   const x = intake(cur, goal, $('g-date').value, me, $('g-aim').value, $('g-def').value); if (!x) { el.innerHTML = ''; return; } recIntake = x;
   const gap = Math.round(Math.abs(x.tdee - x.cal));
   el.innerHTML = '<p class="note" style="margin:0;font-weight:600">Recommended intake for this goal</p><div class="gbig num">' + x.cal.toLocaleString() + '<small>calories a day</small></div>'
-    + '<p class="note num" style="margin-top:6px;font-weight:500">Protein ' + x.p + ' g, carbs ' + x.c + ' g, fat ' + x.f + ' g, fiber ' + x.fi + ' g</p>'
+    + '<p class="note num" style="margin-top:6px;font-weight:500">Protein ' + x.p + ' g, carbs ' + x.c + ' g, fat ' + x.f + ' g, fiber ' + x.fi + ' g</p>' + '<p class="note muted">' + proteinWhy(x) + '</p>'
     + '<p class="note muted">You burn about ' + Math.round(x.tdee).toLocaleString() + ' calories a day at your size and activity. ' + (gap < 40 ? 'This intake holds your weight steady.' : 'This intake is ' + gap + ' calories ' + (x.cal < x.tdee ? 'under' : 'over') + ' that, which works out to about ' + Math.abs(x.rate).toFixed(1) + ' lb a week' + (x.dated && !x.capped ? ', the pace your date needs.' : x.dated || x.aim === 'recomp' ? '.' : ', the steady pace.'))
     + (x.capped && x.cal < x.tdee ? ' Your date would need about ' + (Math.round(x.want / 10) * 10).toLocaleString() + ' calories a day, which is lower than advised, so this is the floor.' + (x.eta ? ' At this intake you would reach your goal around ' + full(x.eta) + '.' : '') : '') + '</p>'
     + '<p class="note muted">' + AIMS[x.aim][0] + '. ' + AIMS[x.aim][1] + ' Fat has a 40 g minimum and carbs fill the rest. These come from the Mifflin-St Jeor equation, so treat them as a starting point. The activity level is the biggest guess in it. Your weekly check-in on the Progress tab corrects it from your real weigh-ins.</p>'

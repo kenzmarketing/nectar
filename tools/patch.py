@@ -257,6 +257,29 @@ sub('</body>', '<script src="scan.js"></script>\n</body>')
 sub("function streak() { let k = itemsOf(TODAY).length ? TODAY : shift(TODAY, -1), n = 0; while (k >= CUTOFF && itemsOf(k).length) { n++; k = shift(k, -1); } return n; }",
     "const fullDay = k => { const its = itemsOf(k); return ALLMEALS.every(id => (id === 'meal5' && S.plan.nmeals !== 5 && !its.some(it => it.meal === 'meal5')) || its.some(it => it.meal === id)); };\nfunction streak() { let k = fullDay(TODAY) ? TODAY : shift(TODAY, -1), n = 0; while (k >= CUTOFF && fullDay(k)) { n++; k = shift(k, -1); } return n; }")
 
+# ---- protein is recommended from the goal, the activity level and the life stage, and rises in the luteal phase ----
+# Grams per kg of goal weight when losing, of current weight otherwise. Rows are activity: mostly sitting, light, moderate, very active.
+# Sedentary and lightly active women sit in the 1.2 to 1.6 range that bone and aging groups advise (ESCEO, PROT-AGE).
+# Women who train sit in the 1.4 to 2.2 range of the ISSN female athlete position stand (2023), which puts peri and postmenopausal
+# women who train at the upper end, and suggests about 12% more in the luteal phase.
+sub("function intake(cur, goal, date, me, aim, def) {",
+    """const stageNow = () => { const el = document.getElementById('intro'); return el && !el.hidden && typeof IN !== 'undefined' && IN.stage ? (IN.stage === 'cycle' ? '' : IN.stage) : (S.plan.meno || ''); };
+function proteinPerKg(aim, act, stage) { const row = stage === 'post' ? [1.2, 1.4, 1.8, 2.0] : stage === 'peri' ? [1.2, 1.4, 1.7, 1.9] : [1.2, 1.4, 1.6, 1.8], i = act >= 1.7 ? 3 : act >= 1.5 ? 2 : act >= 1.3 ? 1 : 0;
+  return Math.min(2.2, Math.round((row[i] + (aim === 'recomp' ? 0.3 : aim === 'lose' || aim === 'gain' ? 0.2 : 0)) * 10) / 10); }
+function proteinWhy(x) { const st = x.stage, hard = x.act >= 1.5;
+  return 'Protein is ' + x.ppk.toFixed(1) + ' g per kg of your ' + (x.aim === 'lose' ? 'goal' : 'current') + ' weight, about ' + (x.ppk / 2.2046).toFixed(2) + ' g per lb. It is set from your goal, how much you train' + (st ? ' and your life stage' : '') + '. '
+    + (st && hard ? 'In ' + (st === 'post' ? 'menopause' : 'perimenopause') + ' muscle responds less to training and protein, so women who train are set toward the top of the range.' : st ? 'With lighter training, this sits in the range advised for muscle and bone in ' + (st === 'post' ? 'menopause' : 'perimenopause') + '. It goes up if you set a higher activity level.' : hard ? 'More training and a deficit both raise the amount that protects muscle.' : 'It goes up if you set a higher activity level.'); }
+function intake(cur, goal, date, me, aim, def) {""")
+sub("const p = r5(pg), f = Math.max(40, r5(fg)),", "const stage = stageNow(), ppk = proteinPerKg(aim, me.act, stage), p = r5((aim === 'lose' ? Math.min(cur, goal) : cur) / 2.2046 * ppk), f = Math.max(40, r5(fg)),")
+sub("return { aim, tdee, cal: total,", "return { aim, ppk, stage, act: me.act, tdee, cal: total,")
+sub("' g, fiber ' + x.fi + ' g</p>'", "' g, fiber ' + x.fi + ' g</p>' + '<p class=\"note muted\">' + proteinWhy(x) + '</p>'")
+sub("with 1 g of protein per pound of goal weight to protect muscle while you lose.", "with protein set to protect muscle while you lose.")
+sub("with 1 g of protein per pound, which supports muscle gain while limiting fat.", "with protein set to support muscle gain while limiting fat.")
+sub("ph && ph.name === 'luteal' ? { ...T, c: T.c + 25, cal: T.cal + 100 } : T;", "ph && ph.name === 'luteal' ? { ...T, p: T.p + lutP(T), c: T.c + 25, cal: T.cal + 100 + lutP(T) * 4 } : T;")
+sub("function targetsFor(k) {", "const lutP = T => Math.round(T.p * 0.12 / 5) * 5;\nfunction targetsFor(k) {")
+sub("Add 100 calories of carbs during the luteal phase", "In the luteal phase, add 100 calories of carbs and about 12% more protein")
+h = h.replace("' Your target already includes 100 extra calories of carbs today.'", "' Your target already includes 100 extra calories of carbs and extra protein today.'").replace("' You can turn on 100 extra calories of carbs for this phase on the Plan tab.'", "' You can turn on extra carbs and protein for this phase on the Plan tab.'")
+
 # ---- your own foods and nutrition label scanning (myfoods.js, with the text reader in vendor/ocr/) ----
 sub("""      <label class="check" id="saveRow">""",
     """      <div id="sgRow">
