@@ -253,6 +253,10 @@ sub("dc > 10 ? 'Over this meal\\'s plan by '", "dc > 10 && !near(sum(list), pl) 
 # ---- barcode scanner (scan.js, with the reader in vendor/) ----
 sub('</body>', '<script src="scan.js"></script>\n</body>')
 
+# ---- the streak counts a day only when every meal of that day has food logged (all 4, or all 5 on a five meal plan) ----
+sub("function streak() { let k = itemsOf(TODAY).length ? TODAY : shift(TODAY, -1), n = 0; while (k >= CUTOFF && itemsOf(k).length) { n++; k = shift(k, -1); } return n; }",
+    "const fullDay = k => { const its = itemsOf(k); return ALLMEALS.every(id => (id === 'meal5' && S.plan.nmeals !== 5 && !its.some(it => it.meal === 'meal5')) || its.some(it => it.meal === id)); };\nfunction streak() { let k = fullDay(TODAY) ? TODAY : shift(TODAY, -1), n = 0; while (k >= CUTOFF && fullDay(k)) { n++; k = shift(k, -1); } return n; }")
+
 # ---- your own foods and nutrition label scanning (myfoods.js, with the text reader in vendor/ocr/) ----
 sub("""      <label class="check" id="saveRow">""",
     """      <div id="sgRow">
